@@ -1,17 +1,27 @@
 ## Platform Improvement
 
-## Interactive Quizzes — ✅ Done, see [docs/quizzes-setup.md](quizzes-setup.md)
-- The owner wants to be able to upload quizzez.
-- The quizzes must be interactive and advanced system:
-  - MCQ (Single option selection).
-  - MCQ (Multiple option selection, but the correct might be one or more).
-  - True or False.
-  - Essay with an automatic correction system.
-- He asked he wants it to be like Google Forms where he can view each student's answers after he takes the quiz.
-  - From that I understood that he might not need for the questions to be corrected always, so that must be an option for him to enable auto question correction or not.
-  - He wants to know the students (We will use Google Sign in or Email sign in. But the platform isn't verified in Google, so I don't know what is the exact number, but it's about 100, a 100 allowed emails to sign in before the sign-in with Google stops. But douple check that)
-  - We might implement a simpler opiton where students just write their name manually.
-  - He wants to view the answers of each student.
+## Exams
+I would like to add a placement test for students, where they can access the website, complete the test, and the results are sent to me from each student.
+
+The result should specify the student's proficiency level:
+* A1 or A2
+* B1 or B2
+* C1 or C2 (with C1 representing the advanced level)
+
+The test must be progressive in difficulty, covering:
+
+1. Beginner/Weak-level students
+2. Intermediate-level students
+3. Advanced-level students
+4. Highly advanced (proficient) students
+This will allow for an accurate assessment of each student's level.
+
+Regarding the structure of the test:
+* All questions must be in a multiple-choice (MCQ) format; even if the test includes reading passages, the accompanying questions must also be multiple-choice.
+* The test should assess:
+(a) Grammar and vocabulary
+(b) Critical thinking
+(c) Inferencing and reference skills (e.g., identifying what a specific underlined pronoun or word refers to, or drawing conclusions based on the text).
 
 ## AI Chat
 - The stop AI button doesn't work; if I click it, the AI doesn't stop, it keeps generating the response and consuming credits.
@@ -29,23 +39,3 @@ Online First rules (for users that install the app):
 ## SEO & GEO
 Improve the SEO and GEO of the website:
 - Sign it in Google Search Console and bing search, too.
-
-## Page For the Teacher — ✅ Done, see [docs/admin-dashboard-setup.md](admin-dashboard-setup.md)
-- `/admin` — sign-in page (adapted from the template, navy/gold themed),
-  with **both** "Continue with Google" and an email/password form, both
-  via Supabase Auth — no password of ours anywhere, so nothing to update
-  when a Google password changes or an email/password login is reset.
-- Access gated by an `admin_emails` allowlist table in the database (add/
-  remove admins there any time, no redeploy needed). Seeded with
-  `belalamrofficial@gmail.com` and `amrmohammed4111@gmail.com`.
-- Schema ships as two migrations: `20261009000000_admin_analytics.sql`
-  (original, already pushed — do not edit) and
-  `20261009103000_admin_analytics_auth_update.sql` (adds `admin_emails`,
-  drops the superseded `admin_users`/`admin_sessions` tables).
-- `/admin/dashboard.html` — live visitor count, 30-day traffic chart, top
-  pages/referrers/countries/devices/browsers, AI assistant usage stats,
-  contact-click counts, and a recent-visitor feed. Auto-refreshes every 15s.
-- Own implementation (no Vercel Insights dependency): `public/js/analytics.js`
-  beacons page views + heartbeats to `api/track.js`; Supabase stores it.
-- Setup steps (migrations, env vars, enabling providers, creating
-  email/password accounts): see the linked doc.
