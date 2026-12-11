@@ -49,6 +49,11 @@
         <p class="empty-note" id="list-loading">Loading…</p>
       </div>
       <p class="note">Students open a quiz through its link. A quiz marked “listed” also appears on the public quizzes page (/quiz).</p>
+      <div class="panel">
+        <div class="panel-head"><h2>Claude connector</h2>
+          <div class="btn-row"><button class="btn btn-sm" id="mcp-new" type="button">New token</button><button class="btn btn-sm btn-danger" id="mcp-revoke" type="button">Revoke</button></div></div>
+        <p class="note" id="mcp-out" style="word-break:break-all">Lets Claude create, edit and publish tests. A new token replaces the old one.</p>
+      </div>
     </section>
 
     <!-- ================= EDITOR VIEW ================= -->
@@ -548,6 +553,18 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   $("edit-view").addEventListener("input", () => { dirty = true; });
   $("edit-view").addEventListener("change", () => { dirty = true; });
   $("edit-view").addEventListener("click", (ev) => { if (ev.target.closest("[data-act],[data-add]")) dirty = true; });
+
+  const mcp = async (method) => {
+    if (!window.confirm("The current token will stop working. Continue?")) return;
+    try {
+      const d = await api("/api/admin/mcp-token", { method });
+      $("mcp-out").innerHTML = d.token
+        ? `Copy now, it is shown only once.<br>URL: <code>${esc(location.origin)}/api/mcp</code><br>Header name: <code>Authorization</code><br>Header value: <code>Bearer ${esc(d.token)}</code>`
+        : "Token revoked.";
+    } catch (e) { flash(e.message); }
+  };
+  $("mcp-new").onclick = () => mcp("POST");
+  $("mcp-revoke").onclick = () => mcp("DELETE");
 
   await loadList();
   const params = new URLSearchParams(location.search);

@@ -132,7 +132,7 @@ function countBy(rows, key = 'quiz_id') {
   return m;
 }
 
-async function listQuizzes() {
+export async function listQuizzes() {
   const [quizzes, questions, attempts] = await Promise.all([
     db.select('quizzes', 'select=*&order=created_at.desc&limit=500'),
     db.select('quiz_questions', 'select=quiz_id&limit=20000'),
@@ -149,14 +149,14 @@ async function listQuizzes() {
   }));
 }
 
-async function getQuiz(id) {
+export async function getQuiz(id) {
   const quizzes = await db.select('quizzes', `select=*&id=eq.${id}&limit=1`);
   if (!quizzes?.[0]) return null;
   const questions = await db.select('quiz_questions', `select=*&quiz_id=eq.${id}&order=position.asc`);
   return { quiz: quizzes[0], questions: questions || [] };
 }
 
-async function saveQuiz(body, admin) {
+export async function saveQuiz(body, admin) {
   const qv = validateQuiz(body?.quiz);
   if (qv.error) return { status: 400, error: qv.error };
   const rawQuestions = Array.isArray(body?.questions) ? body.questions : [];

@@ -20,13 +20,16 @@ Mr. Amr Mohamed/
 ├── README.md
 ├── tailwind.config.js
 ├── vercel.json
-├── app/ [9.24 KB, 211 LOC]
-│   ├── api/ [3.96 KB, 117 LOC]
-│   │   ├── admin/ [1.84 KB, 54 LOC]
+├── app/ [9.84 KB, 229 LOC]
+│   ├── api/ [4.57 KB, 135 LOC]
+│   │   ├── admin/ [2.15 KB, 63 LOC]
 │   │   │   ├── cleanup/ [315 B, 9 LOC]
 │   │   │   │   └── route.js
 │   │   │   │
 │   │   │   ├── diag/ [312 B, 9 LOC]
+│   │   │   │   └── route.js
+│   │   │   │
+│   │   │   ├── mcp-token/ [317 B, 9 LOC]
 │   │   │   │   └── route.js
 │   │   │   │
 │   │   │   ├── me/ [310 B, 9 LOC]
@@ -45,6 +48,9 @@ Mr. Amr Mohamed/
 │   │   │   └── route.js
 │   │   │
 │   │   ├── event/ [307 B, 9 LOC]
+│   │   │   └── route.js
+│   │   │
+│   │   ├── mcp/ [305 B, 9 LOC]
 │   │   │   └── route.js
 │   │   │
 │   │   ├── public-config/ [315 B, 9 LOC]
@@ -101,8 +107,8 @@ Mr. Amr Mohamed/
 ├── lib/ [1.79 KB, 35 LOC]
 │   └── vercel-adapter.js
 │
-├── public/ [1.29 MB, 6797 LOC]
-│   ├── admin/ [100.15 KB, 2514 LOC]
+├── public/ [1.29 MB, 6814 LOC]
+│   ├── admin/ [101.18 KB, 2531 LOC]
 │   │   ├── dashboard.html
 │   │   ├── index.html
 │   │   ├── quiz-admin.js
@@ -145,7 +151,7 @@ Mr. Amr Mohamed/
 │   ├── test-quiz-api.mjs
 │   └── test-quiz-grade.mjs
 │
-├── server/ [75.25 KB, 2034 LOC]
+├── server/ [83.58 KB, 2213 LOC]
 │   ├── _lib/ [18.04 KB, 520 LOC]
 │   │   ├── auth.js
 │   │   ├── env.js
@@ -155,9 +161,10 @@ Mr. Amr Mohamed/
 │   │   ├── request-meta.js
 │   │   └── supabase.js
 │   │
-│   ├── admin/ [28.46 KB, 747 LOC]
+│   ├── admin/ [29.51 KB, 771 LOC]
 │   │   ├── cleanup.js
 │   │   ├── diag.js
+│   │   ├── mcp-token.js
 │   │   ├── me.js
 │   │   ├── quiz-results.js
 │   │   ├── quizzes.js
@@ -170,16 +177,18 @@ Mr. Amr Mohamed/
 │   │
 │   ├── chat.js
 │   ├── event.js
+│   ├── mcp.js
 │   ├── public-config.js
 │   └── track.js
 │
-└── supabase/ [44.21 KB, 745 LOC]
-    ├── migrations/ [28.59 KB, 330 LOC]
+└── supabase/ [44.61 KB, 755 LOC]
+    ├── migrations/ [29 KB, 340 LOC]
     │   ├── 20261009000000_admin_analytics.sql
     │   ├── 20261009103000_admin_analytics_auth_update.sql
     │   ├── 20261009150000_grant_service_role.sql
     │   ├── 20261025000000_quizzes.sql
-    │   └── 20261211000000_placement_test.sql
+    │   ├── 20261211000000_placement_test.sql
+    │   └── 20261212000000_mcp_tokens.sql
     │
     └── config.toml
 ```
@@ -190,14 +199,14 @@ Mr. Amr Mohamed/
 
 | Directory | Lines of Code |
 |-----------|---------------|
-| `public` | 6797 |
-| `server` | 2034 |
+| `public` | 6814 |
+| `server` | 2213 |
 | `docs` | 952 |
 | `scripts` | 915 |
-| `supabase` | 745 |
+| `supabase` | 755 |
 | `components` | 628 |
-| `(root)` | 343 |
-| `app` | 211 |
+| `(root)` | 345 |
+| `app` | 229 |
 | `lib` | 35 |
 | `data` | 33 |
 
@@ -209,8 +218,8 @@ Mr. Amr Mohamed/
 | `public/admin/dashboard.html` | 946 |
 | `public/ai/app.js` | 874 |
 | `docs/animated-ui-components/sign-in-page-template.html` | 607 |
+| `public/admin/quizzes.html` | 577 |
 | `public/admin/index.html` | 570 |
-| `public/admin/quizzes.html` | 560 |
 | `public/ai/tools.js` | 440 |
 | `supabase/config.toml` | 415 |
 | `public/quiz/take.html` | 394 |
@@ -220,18 +229,18 @@ Mr. Amr Mohamed/
 
 | Extension | Files | Lines of Code | Size |
 |-----------|-------|---------------|------------|
-| .js | 48 | 5007 | 189.62 KB |
+| .js | 52 | 5204 | 198.56 KB |
 | .jsx | 19 | 688 | 33.56 KB |
-| .html | 8 | 3497 | 142.2 KB |
-| .md | 6 | 599 | 24.79 KB |
+| .html | 8 | 3514 | 143.22 KB |
+| .md | 6 | 601 | 25.12 KB |
+| .sql | 6 | 340 | 29 KB |
 | .json | 5 | 151 | 69.67 KB |
-| .sql | 5 | 330 | 28.59 KB |
 | .css | 3 | 1572 | 45.86 KB |
 | .mjs | 2 | 416 | 20.74 KB |
 | .txt | 1 | 4 | 81 B |
 | .xml | 1 | 14 | 430 B |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **99** | **12693** | **571.16 KB** |
+| **Total** | **104** | **12919** | **581.86 KB** |
 
 ### Binary / Media Files (Physical Size)
 
@@ -242,5 +251,5 @@ Mr. Amr Mohamed/
 | .jpeg | 1 | 36.16 KB |
 | **Total** | **5** | **1.04 MB** |
 
-**Grand Total Files:** 104  
-**Total Repository Size:** 1.6 MB
+**Grand Total Files:** 109  
+**Total Repository Size:** 1.61 MB
