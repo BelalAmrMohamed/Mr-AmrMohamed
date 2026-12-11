@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   try {
     const rows = await db.select(
       'quizzes',
-      `select=id,code,title,description,reveal,identity_mode,time_limit_minutes&code=eq.${code}&is_published=eq.true&limit=1`
+      `select=id,code,title,description,reveal,identity_mode,time_limit_minutes,levels&code=eq.${code}&is_published=eq.true&limit=1`
     );
     const quiz = rows?.[0];
     if (!quiz) {
@@ -38,6 +38,7 @@ export default async function handler(req, res) {
     res.status(200).json({
       quiz: {
         code: quiz.code,
+        placement: !!quiz.levels,
         title: quiz.title,
         description: quiz.description,
         reveal: quiz.reveal,

@@ -9,6 +9,7 @@
 import { requireAdmin } from '../_lib/auth.js';
 import { db } from '../_lib/supabase.js';
 import { gradeAnswer } from '../_lib/quiz-grade.js';
+import { placementResult } from '../_lib/placement.js';
 import { isUuid, setCors } from '../_lib/quiz-util.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -20,14 +21,14 @@ async function loadQuiz(id) {
   return { quiz: quizzes[0], questions };
 }
 
-async function loadAttempts(quizId) {
+async function loadAttempts(quizId, quiz, questions) {
   const attempts =
     (await db.select('quiz_attempts', `select=*&quiz_id=eq.${quizId}&order=submitted_at.desc&limit=5000`)) || [];
   if (!attempts.length) return [];
   const answers = (await db.select('quiz_answers', `select=*&attempt_id=in.(${attempts.map((a) => a.id).join(',')})&limit=100000`)) || [];
   const by = {};
   for (const a of answers) (by[a.attempt_id] ||= []).push(a);
-  return attempts.map((a) => ({ ...a, answers: by[a.id] || [] }));
+  return attempts.map((a) => ({ ...a, answers: by[a.id] || [], level: quiz?.levels ? placementResult(quiz.levels, questions, by[a.id] || []).level : null }));
 }
 
 /** Recompute an attempt's total + status from its stored answers. */
@@ -60,7 +61,7 @@ function answerText(q, a) {
 
 function buildCsv(quiz, questions, attempts) {
   const head = [
-    'Name', 'Email', 'Submitted at', 'Status', 'Score', 'Max score', 'Percent',
+    'Name', 'Email', 'Phone', 'Level', 'Submitted at', 'Status', 'Score', 'Max score', 'Percent',
     ...questions.map((q, i) => `Q${i + 1}: ${q.prompt.slice(0, 80)}`),
     ...questions.map((_, i) => `Q${i + 1} points`),
   ];
@@ -70,7 +71,7 @@ function buildCsv(quiz, questions, attempts) {
     const pct = at.status === 'graded' && Number(at.max_score) > 0 ? round2((Number(at.score) / Number(at.max_score)) * 100) : '';
     lines.push(
       [
-        at.student_name, at.student_email, at.submitted_at, at.status, at.score, at.max_score, pct,
+        at.student_name, at.student_email, at.student_phone, quiz.levels ? placementResult(quiz.levels, questions, at.answers).level : '', at.submitted_at, at.status, at.score, at.max_score, pct,
         ...questions.map((q) => answerText(q, byQ.get(q.id))),
         ...questions.map((q) => byQ.get(q.id)?.points_awarded ?? ''),
       ].map(csvCell).join(',')
@@ -83,7 +84,7 @@ async function autograde(quizId) {
   const data = await loadQuiz(quizId);
   if (!data) return { status: 404, error: 'Quiz not found.' };
   const byQ = new Map(data.questions.map((q) => [q.id, q]));
-  const pending = (await loadAttempts(quizId)).filter((a) => a.status === 'pending');
+  const pending = (await loadAttempts(quizId, data.quiz, data.questions)).filter((a) => a.status === 'pending');
   let graded = 0;
   for (const at of pending) {
     for (const a of at.answers) {
@@ -140,7 +141,7 @@ export default async function handler(req, res) {
       if (!isUuid(id)) return res.status(400).json({ error: 'Bad quiz id.' });
       const data = await loadQuiz(id);
       if (!data) return res.status(404).json({ error: 'Quiz not found.' });
-      const attempts = await loadAttempts(id);
+      const attempts = await loadAttempts(id, data.quiz, data.questions);
 
       if (req.query?.format === 'csv') {
         const fileName = data.quiz.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'quiz';

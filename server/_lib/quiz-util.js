@@ -32,6 +32,7 @@ export function publicQuestion(q) {
     prompt: q.prompt,
     points: q.points,
     options: q.options || null,
+    passage: q.passage || null,
   };
   if (q.type === 'multi') out.partial = !!q.partial;
   if (q.type === 'essay') out.min_words = Number(q.correct?.min_words) || 0;

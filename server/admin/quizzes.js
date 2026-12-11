@@ -7,6 +7,7 @@
 
 import { requireAdmin } from '../_lib/auth.js';
 import { db } from '../_lib/supabase.js';
+import { SKILLS, cleanThresholds } from '../_lib/placement.js';
 import { isUuid, newId, genCode, setCors } from '../_lib/quiz-util.js';
 
 const REVEAL = ['none', 'score', 'full'];
@@ -33,6 +34,7 @@ function validateQuiz(raw) {
   return {
     value: {
       title,
+      levels: q.levels ? cleanThresholds(q.levels) : null,
       description: str(q.description, 2000) || null,
       is_published: !!q.is_published,
       is_listed: !!q.is_listed,
@@ -64,6 +66,8 @@ function validateQuestion(raw, index, autoGrade) {
     options: null,
     correct: null,
     partial: false,
+    skill: SKILLS[q.skill] ? q.skill : null,
+    passage: str(q.passage, 4000) || null,
   };
 
   if (q.type === 'single' || q.type === 'multi') {

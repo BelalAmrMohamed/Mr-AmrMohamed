@@ -161,7 +161,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
         <td><strong>${esc(a.student_name)}</strong>${a.student_email ? `<div class="muted" style="font-size:.75rem">${esc(a.student_email)}</div>` : '<div class="muted" style="font-size:.75rem">typed name</div>'}</td>
         <td>${esc(fmtDate(a.submitted_at))}</td>
         <td>${esc(took(a))}</td>
-        <td>${scoreCell(a)}</td>
+        <td>${a.level ? `<span class="badge green">${esc(a.level)}</span> ` : ""}${scoreCell(a)}</td>
         <td>${statusBadge(a)}</td>
       </tr>`).join("");
   }
@@ -255,7 +255,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
           <div class="btn-row"><button class="btn btn-sm btn-danger" id="detail-del" type="button">Delete this attempt</button></div>
         </div>
         <h2 style="font-size:1.5rem">${esc(att.student_name)}</h2>
-        <p class="note">${att.student_email ? esc(att.student_email) + " · Google sign-in" : "Typed name (not verified)"} · submitted ${esc(fmtDate(att.submitted_at))}${took(att) ? " · took " + esc(took(att)) : ""}</p>
+        <p class="note">${att.student_phone ? "Phone: " + esc(att.student_phone) + " · " : ""}${att.student_email ? esc(att.student_email) + " · Google sign-in" : "Typed name (not verified)"} · submitted ${esc(fmtDate(att.submitted_at))}${took(att) ? " · took " + esc(took(att)) : ""}</p>
         <div class="stat-row" style="margin:1rem 0 0">
           <div class="stat"><div class="n" id="d-score">${att.score === null ? "—" : fmtN(att.score) + " / " + fmtN(att.max_score)}</div><div class="l">Total score</div></div>
           <div class="stat"><div class="n">${att.status === "graded" ? "Graded" : "Needs grading"}</div><div class="l">Status</div></div>

@@ -91,6 +91,9 @@
         </div>
 
         <div style="display:grid;gap:.7rem;margin-top:1rem">
+          <label class="check"><input type="checkbox" id="f-placement" />
+            <span>Placement test (gives a CEFR level)<small>Keep automatic grading on.</small></span></label>
+          <div id="f-levels" class="btn-row" hidden><span class="note">Minimum % for:</span></div>
           <label class="check"><input type="checkbox" id="f-auto" />
             <span>Grade answers automatically when a student submits
               <small>Turn this off to just collect answers (like a survey) and grade later, or by hand, from the results page.</small></span>
@@ -234,6 +237,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     q.points = Number(s.points) || 1;
     q.explanation = s.explanation || "";
     q.partial = !!s.partial;
+    q.skill = s.skill || "";
+    q.passage = s.passage || "";
     if (s.type === "single" || s.type === "multi") {
       q.options = (s.options || []).map((o) => ({ id: o.id, text: o.text }));
       q.correct = s.type === "single" ? s.correct : [...(s.correct || [])];
@@ -248,7 +253,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   }
 
   function toServerQuestion(q) {
-    const out = { id: q.id, type: q.type, prompt: q.prompt, points: Number(q.points), explanation: q.explanation };
+    const out = { id: q.id, type: q.type, prompt: q.prompt, points: Number(q.points), explanation: q.explanation, skill: q.skill, passage: q.passage };
     if (q.type === "single" || q.type === "multi") {
       out.options = q.options.filter((o) => o.text.trim());
       const ids = new Set(out.options.map((o) => o.id));
@@ -275,9 +280,24 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     $("f-auto").checked = e.auto_grade;
     $("f-published").checked = e.is_published;
     $("f-listed").checked = e.is_listed;
+    renderLevels();
     renderShare();
     renderQuestions();
   }
+
+  const DEFAULTS = { A2: 20, B1: 35, B2: 52, C1: 70, C2: 85 };
+  function renderLevels() {
+    $("f-placement").checked = !!editing.levels;
+    $("f-levels").hidden = !editing.levels;
+    $("f-levels").querySelectorAll("label").forEach((el) => el.remove());
+    for (const k in editing.levels || {}) {
+      const l = document.createElement("label");
+      l.innerHTML = `${k} <input type="number" class="inp" style="width:5rem" min="1" max="100" value="${Number(editing.levels[k])}">`;
+      l.firstElementChild.oninput = (e) => { editing.levels[k] = Number(e.target.value); };
+      $("f-levels").append(l);
+    }
+  }
+  $("f-placement").onchange = (e) => { editing.levels = e.target.checked ? { ...DEFAULTS } : null; renderLevels(); };
 
   function renderShare() {
     const slot = $("share-slot");
@@ -394,6 +414,12 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
           </label>
         </div>
         ${body}
+        <label class="field" style="margin-top:.9rem">Skill (placement tests)
+          <select class="inp" data-f="skill" data-qi="${i}">${[["", "None"], ["grammar_vocab", "Grammar & vocabulary"], ["critical", "Critical thinking"], ["inference", "Inference & reference"]].map(([v, t]) => `<option value="${v}" ${(q.skill || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+        </label>
+        <label class="field">Reading passage (optional; __word__ underlines)
+          <textarea class="inp" data-f="passage" data-qi="${i}" maxlength="4000">${esc(q.passage || "")}</textarea>
+        </label>
         <label class="field" style="margin-top:.9rem">Explanation shown after submitting (optional)
           <input type="text" class="inp" data-f="explanation" data-qi="${i}" maxlength="2000" value="${esc(q.explanation)}" placeholder="Why is this the right answer?" />
         </label>
@@ -425,6 +451,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     const q = editing.questions[Number(el.dataset.qi)];
     if (!q) return;
     if (f === "prompt") q.prompt = el.value;
+    else if (f === "skill") q.skill = el.value;
+    else if (f === "passage") q.passage = el.value;
     else if (f === "explanation") q.explanation = el.value;
     else if (f === "points") q.points = el.value;
     else if (f === "min_words") q.min_words = el.value;
@@ -491,6 +519,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
           title: editing.title,
           description: editing.description,
           time_limit_minutes: editing.time_limit_minutes,
+          levels: editing.levels,
           identity_mode: editing.identity_mode,
           reveal: editing.reveal,
           auto_grade: editing.auto_grade,

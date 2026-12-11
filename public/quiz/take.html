@@ -46,6 +46,9 @@
       <label class="field" id="name-field">Your name
         <input type="text" id="name" maxlength="80" autocomplete="name" placeholder="Type your full name" />
       </label>
+      <label class="field" id="phone-field" hidden>Your phone / WhatsApp number
+        <input type="text" inputmode="tel" id="phone" maxlength="30" autocomplete="tel" />
+      </label>
       <div class="btn-row" style="margin-top:1.2rem">
         <button class="btn btn-primary" id="begin-btn" type="button">Start quiz</button>
       </div>
@@ -161,6 +164,7 @@
     `${questions.length} question${questions.length === 1 ? "" : "s"} · ${totalPoints} point${totalPoints === 1 ? "" : "s"}` +
     (quiz.time_limit_minutes ? ` · ${quiz.time_limit_minutes} minute${quiz.time_limit_minutes === 1 ? "" : "s"} once you start` : "");
   renderIdentity();
+  $("phone-field").hidden = !quiz.placement;
 
   $("google-btn")?.addEventListener("click", async () => {
     $("google-btn").disabled = true;
@@ -203,6 +207,7 @@
     $("msg").innerHTML = "";
     const typed = $("name").value.trim();
     if (!typed && !session) { $("msg").innerHTML = '<div class="error-state">Please type your name first.</div>'; $("name").focus(); return; }
+    if (quiz.placement && $("phone").value.replace(/\D/g, "").length < 8) { $("msg").innerHTML = '<div class="error-state">Please type your phone number.</div>'; $("phone").focus(); return; }
     startedAt = new Date().toISOString();
     $("start").hidden = true;
     $("run").hidden = false;
@@ -232,7 +237,9 @@
     $("q-count").textContent = `Question ${index + 1} of ${questions.length}`;
     $("q-points").textContent = `${q.points} point${Number(q.points) === 1 ? "" : "s"}`;
     $("bar").style.width = (index / questions.length) * 100 + "%";
-    let html = `<div class="q-prompt">${esc(q.prompt)}</div>`;
+    // __word__ is shown underlined (for reference questions)
+    const rich = (t) => esc(t).replace(/__(.+?)__/g, "<u>$1</u>");
+    let html = (q.passage ? `<div style="white-space:pre-wrap;line-height:1.7;margin-bottom:1rem;padding:1rem;border:1px solid #ccc;border-radius:8px">${rich(q.passage)}</div>` : "") + `<div class="q-prompt">${rich(q.prompt)}</div>`;
 
     if (q.type === "single" || q.type === "multi") {
       const picked = answers[q.id];
@@ -314,7 +321,7 @@
       const r = await fetch("/api/quiz/submit", {
         method: "POST",
         headers,
-        body: JSON.stringify({ c: code, attemptId, name: $("name").value.trim(), startedAt, answers }),
+        body: JSON.stringify({ c: code, attemptId, name: $("name").value.trim(), startedAt, answers, phone: $("phone").value.trim() }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Could not submit. Please try again.");
@@ -345,7 +352,12 @@
     $("done").hidden = false;
     $("msg").innerHTML = "";
     $("d-text").textContent = auto ? "Time is up — your answers were submitted automatically." : "Your answers were submitted.";
-    if (d.status === "graded" && d.max_score !== undefined) {
+    if (d.level) {
+      $("d-title").textContent = "Your English level";
+      $("d-score").hidden = false;
+      $("d-num").textContent = d.level;
+      $("d-pct").innerHTML = d.skills.map((s) => `${esc(s.name)}: <strong>${s.score} / ${s.max}</strong>`).join("<br>");
+    } else if (d.status === "graded" && d.max_score !== undefined) {
       $("d-title").textContent = "Your result";
       $("d-score").hidden = false;
       $("d-num").textContent = `${d.score} / ${d.max_score}`;

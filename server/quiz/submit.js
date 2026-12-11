@@ -9,6 +9,7 @@
 import { getBearerToken, getSupabaseUser } from '../_lib/auth.js';
 import { db } from '../_lib/supabase.js';
 import { gradeAttempt } from '../_lib/quiz-grade.js';
+import { placementResult } from '../_lib/placement.js';
 import { isCode, isUuid, setCors } from '../_lib/quiz-util.js';
 
 function cleanAnswer(q, v) {
@@ -36,6 +37,7 @@ function correctAnswerFor(q) {
 /** What the student is allowed to see after submitting, according to the quiz's `reveal`. */
 function buildResponse(quiz, questions, attempt, answerRows) {
   const base = { ok: true, status: attempt.status };
+  if (quiz.levels) return { ...base, ...placementResult(quiz.levels, questions, answerRows) };
   if (attempt.status !== 'graded' || quiz.reveal === 'none') return base;
   const out = { ...base, score: Number(attempt.score), max_score: Number(attempt.max_score) };
   if (quiz.reveal === 'full') {
@@ -120,6 +122,12 @@ export default async function handler(req, res) {
       return;
     }
 
+    const phone = String(body.phone || '').trim().slice(0, 30);
+    if (quiz.levels && phone.replace(/\D/g, '').length < 8) {
+      res.status(400).json({ error: 'Please enter your phone number.' });
+      return;
+    }
+
     // Normalise answers to known questions only.
     const cleaned = {};
     for (const q of questions) cleaned[q.id] = cleanAnswer(q, answersIn[q.id]);
@@ -155,6 +163,7 @@ export default async function handler(req, res) {
       quiz_id: quiz.id,
       student_name: name,
       student_email: email,
+      ...(quiz.levels ? { student_phone: phone } : {}),
       auth_user_id: authUserId,
       started_at: startedAt,
       score,
