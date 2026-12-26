@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Students — Amr Mohamed Ahmed</title>
+<link rel="icon" href="../favicon.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/quiz/quiz.css" />
+<link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+<div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
+
+<div id="app" hidden>
+  <nav class="anav" aria-label="Admin">
+      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
+      <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
+      <a href="/admin/quizzes"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/admin/students" aria-current="page"><span aria-hidden="true">🎓</span>Students</a>
+      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
+      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
+    </nav>
+
+  <main>
+    <div id="msg"></div>
+
+    <section id="list-view">
+      <div class="panel">
+        <div class="panel-head">
+          <h1 class="page-title">Your students</h1>
+          <input type="text" class="inp" id="search" placeholder="Search name or email" style="max-width:16rem" />
+        </div>
+        <table class="t cards" id="table" hidden>
+          <thead><tr><th>Student</th><th>Tests taken</th><th>Average</th><th>Last test</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="empty-note" id="empty">Loading…</p>
+      </div>
+      <p class="note">Students who typed their name (without Google) are matched by name and phone, so check for spelling differences.</p>
+    </section>
+
+    <section id="one" hidden></section>
+  </main>
+</div>
+
+<script type="module">
+import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
+
+(async function () {
+  "use strict";
+  let ctx;
+  try { ctx = await initAdmin(); } catch (e) { return; }
+  const { api } = ctx;
+  const $ = (id) => document.getElementById(id);
+  const fail = (t) => { $("msg").innerHTML = `<div class="error-state">${esc(t)}</div>`; };
+  let students = [];
+
+  function renderList() {
+    const term = $("search").value.trim().toLowerCase();
+    const rows = students.filter((s) => !term || (s.name + " " + (s.email || "")).toLowerCase().includes(term));
+    $("table").hidden = !rows.length;
+    $("empty").hidden = rows.length > 0;
+    $("empty").textContent = students.length ? "No student matches your search." : "No one has taken a test yet.";
+    $("rows").innerHTML = rows.map((s) => `
+      <tr class="clickable" tabindex="0" data-key="${esc(s.key)}">
+        <td data-label="Student"><strong>${esc(s.name)}</strong><div class="muted">${esc(s.email || s.phone || "typed name")}</div></td>
+        <td data-label="Tests taken">${s.attempts}</td>
+        <td data-label="Average">${s.average === null ? "—" : s.average + "%"}</td>
+        <td data-label="Last test">${esc(fmtDate(s.last))}</td>
+      </tr>`).join("");
+  }
+
+  async function open(key) {
+    try {
+      const d = await api("/api/admin/students?key=" + encodeURIComponent(key));
+      $("list-view").hidden = true;
+      $("one").hidden = false;
+      $("one").innerHTML = `
+        <div class="panel">
+          <button class="btn btn-sm" id="back" type="button">← All students</button>
+          <h1 class="page-title" style="margin-top:.8rem">${esc(d.student.name)}</h1>
+          <p class="note">${esc([d.student.email, d.student.phone].filter(Boolean).join(" · "))}</p>
+        </div>
+        <div class="panel">
+          <h2 style="margin-bottom:.8rem">Scores over time (oldest first)</h2>
+          ${d.attempts.map((a) => `
+            <a class="history" href="/admin/quiz-results?id=${esc(a.quiz_id)}">
+              <span><strong>${esc(a.title)}</strong><small>${esc(fmtDate(a.submitted_at))}</small></span>
+              <span class="bar"><span style="width:${a.percent === null ? 0 : Math.round(a.percent)}%"></span></span>
+              <b>${a.percent === null ? "Needs grading" : Math.round(a.percent) + "%"}${a.level ? " · " + esc(a.level) : ""}</b>
+            </a>`).join("")}
+        </div>`;
+      $("back").onclick = () => { $("one").hidden = true; $("list-view").hidden = false; };
+      window.scrollTo({ top: 0 });
+    } catch (e) { fail(e.message); }
+  }
+
+  $("search").addEventListener("input", renderList);
+  $("rows").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-key]"); if (tr) open(tr.dataset.key); });
+  $("rows").addEventListener("keydown", (e) => { const tr = e.target.closest("tr[data-key]"); if (tr && e.key === "Enter") open(tr.dataset.key); });
+
+  try {
+    students = (await api("/api/admin/students")).students || [];
+    renderList();
+  } catch (e) { $("empty").hidden = true; fail(e.message); }
+})();
+</script>
+</body>
+</html>

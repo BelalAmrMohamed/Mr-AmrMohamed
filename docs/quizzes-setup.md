@@ -70,3 +70,8 @@ npm run test:quiz     # grader unit tests + API tests against an in-memory fake 
 
 `supabase/migrations/20261226000000_practice_tests.sql` adds three open, listed tests (`beginner`, `intermediate`, `ielts1`).
 Apply it once with `supabase db push`, or paste it into the Supabase SQL editor. Edit them afterwards in `/admin/quizzes`.
+
+`20261226100000_rate_limits_and_placement.sql` adds the visitor limits (AI chat: 60 per 10 minutes and 400 a day;
+test submissions: 60 per 10 minutes and 300 a day, per connection) and opens the placement test `place1`.
+
+`/admin/students` shows each student's scores over time.

@@ -9,6 +9,7 @@
 import { getBearerToken, getSupabaseUser } from '../_lib/auth.js';
 import { db } from '../_lib/supabase.js';
 import { gradeAttempt } from '../_lib/quiz-grade.js';
+import { isRateLimited } from '../_lib/rate-limit.js';
 import { placementResult } from '../_lib/placement.js';
 import { isCode, isUuid, setCors } from '../_lib/quiz-util.js';
 
@@ -95,6 +96,12 @@ export default async function handler(req, res) {
       }
       const stored = await db.select('quiz_answers', `select=*&attempt_id=eq.${body.attemptId}`);
       res.status(200).json(buildResponse(quiz, questions, prior[0], stored || []));
+      return;
+    }
+
+    // A whole class can share one school connection, so the limit is generous.
+    if (await isRateLimited(req, 'submit', [[60, 600], [300, 86400]])) {
+      res.status(429).json({ error: 'Too many answer sheets from this connection. Please wait a few minutes and press Submit again.' });
       return;
     }
 

@@ -4,6 +4,7 @@
 // serverless function (no framework) — export a default handler.
 
 import { getEnv } from './_lib/env.js';
+import { isRateLimited } from './_lib/rate-limit.js';
 
 const MODEL = 'gemini-flash-lite-latest';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -168,21 +169,25 @@ async function callGemini(body, keys) {
   throw lastError || new Error('No Gemini API keys configured.');
 }
 
-function setCors(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+// Only pages of this website may call the assistant. (This stops other sites using it from a
+// browser; scripts can fake the header, which is what the rate limit is for.)
+function isOwnOrigin(req) {
+  try {
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    return new URL(req.headers.origin).host === host;
+  } catch {
+    return false;
+  }
 }
 
 export default async function handler(req, res) {
-  setCors(res);
-
-  if (req.method === 'OPTIONS') {
-    res.status(204).end();
-    return;
-  }
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  if (!isOwnOrigin(req)) {
+    res.status(403).json({ error: 'The assistant can only be used from this website.' });
     return;
   }
 
@@ -208,6 +213,15 @@ export default async function handler(req, res) {
   // Basic guardrails so a single request can't run away.
   if (contents.length > 60) {
     res.status(400).json({ error: 'Conversation too long for a single request.' });
+    return;
+  }
+
+  if (JSON.stringify(contents).length > 200000) {
+    res.status(400).json({ error: 'Conversation too long. Please start a new chat.' });
+    return;
+  }
+  if (await isRateLimited(req, 'chat', [[60, 600], [400, 86400]])) {
+    res.status(429).json({ error: 'You have sent a lot of messages. Please wait a few minutes and try again.' });
     return;
   }
 

@@ -20,6 +20,7 @@
       <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
       <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
       <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/admin/students"><span aria-hidden="true">🎓</span>Students</a>
       <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
       <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
     </nav>
@@ -161,6 +162,16 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
 
   const shareUrl = (code) => location.origin + "/quiz/take?c=" + code;
 
+  const waUrl = (title, code) => "https://wa.me/?text=" + encodeURIComponent(title + "\n" + shareUrl(code));
+
+  async function duplicate(id) {
+    const d = await api("/api/admin/quizzes?id=" + id);
+    const { id: _id, code: _code, ...quiz } = d.quiz;
+    const questions = d.questions.map(fromServerQuestion).map(toServerQuestion).map(({ id: _q, ...q }) => q);
+    const title = (quiz.title + " (copy)").slice(0, 200);
+    await api("/api/admin/quizzes", { method: "POST", body: { quiz: { ...quiz, title, is_published: false, is_listed: false }, questions } });
+  }
+
   function flash(text, kind) {
     $("msg").innerHTML = text ? `<div class="${kind === "ok" ? "ok-state" : "error-state"}">${esc(text)}</div>` : "";
     if (text) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -191,6 +202,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
           <a class="btn btn-sm btn-primary" href="/admin/quiz-results?id=${q.id}">Results</a>
           <button class="btn btn-sm" data-act="edit" data-id="${q.id}" type="button">Edit</button>
           <button class="btn btn-sm" data-act="copy" data-code="${esc(q.code)}" type="button">Copy link</button>
+          <a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(waUrl(q.title, q.code))}">WhatsApp</a>
+          <button class="btn btn-sm" data-act="dup" data-id="${q.id}" type="button">Duplicate</button>
           <button class="btn btn-sm btn-danger" data-act="delete" data-id="${q.id}" type="button">Delete</button>
         </td>
       </tr>`).join("");
@@ -211,6 +224,15 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     const b = ev.target.closest("button[data-act]");
     if (!b) return;
     const act = b.dataset.act;
+    if (act === "dup") {
+      b.disabled = true;
+      try {
+        await duplicate(b.dataset.id);
+        await loadList();
+        flash("Copy made. It is a draft until you open it for students.", "ok");
+      } catch (e) { flash(e.message); b.disabled = false; }
+      return;
+    }
     if (act === "copy") return copy(shareUrl(b.dataset.code));
     if (act === "edit") return openEditor(b.dataset.id);
     if (act === "delete") {
@@ -317,6 +339,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     slot.innerHTML = `<div class="share-box" style="margin-bottom:1rem">
         <span><strong>Student link:</strong> <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></span>
         <button class="btn btn-sm" type="button" id="copy-share">Copy</button>
+        <a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(waUrl(editing.title, editing.code))}">Send on WhatsApp</a>
         ${editing.is_published ? "" : '<span class="note">(not open yet — tick “Open for students” and save)</span>'}
       </div>`;
     $("copy-share").onclick = () => copy(url);

@@ -48,6 +48,8 @@ async function restRequest(table, { method = 'GET', query = '', body, headers = 
 }
 
 export const db = {
+  rpc: (fn, args) => restRequest(`rpc/${fn}`, { method: 'POST', body: args }),
+
   /** SELECT with PostgREST query string, e.g. "select=*&order=created_at.desc&limit=50" */
   select(table, query = 'select=*') {
     return restRequest(table, { method: 'GET', query });

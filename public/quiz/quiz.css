@@ -150,3 +150,6 @@ textarea.essay{width:100%;min-height:11rem;border:1.5px solid var(--border);bord
 .ans-box{background:var(--light);border-radius:.55rem;padding:.6rem .8rem;font-size:.88rem;color:var(--dark-navy);white-space:pre-wrap;}
 .pts-input{width:5rem;}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none;}.progress>span,.quiz-card{transition:none;}}
+/* English test content keeps left-to-right order inside the Arabic layout */
+[dir="rtl"] #q-box,[dir="rtl"] #s-title,[dir="rtl"] #s-desc,[dir="rtl"] .quiz-card,[dir="rtl"] .review-item div{direction:ltr;text-align:left;}
+[dir="rtl"] .choice{text-align:left;}

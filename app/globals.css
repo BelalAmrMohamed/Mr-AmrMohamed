@@ -31,3 +31,9 @@ body{@apply bg-bg text-fg font-sans antialiased;transition:background .4s,color 
   --shadow-sm:0 2px 8px rgba(0,0,0,.1);--shadow-lg:0 8px 24px rgba(0,0,0,.2);--transition:all .3s ease}
 /* Also covers dialogs the widget appends straight to <body>, outside .ai-modal */
 .ai-widget-btn,.ai-modal,.ai-custom-dialog{color:#1e293b}
+
+[dir="rtl"] body *{letter-spacing:normal!important}
+[dir="rtl"] h1 span{line-height:1.3}
+/* the English-only parts keep their own direction */
+.ai-modal,.ai-custom-dialog,.ai-widget-btn{direction:ltr}
+[dir="rtl"] [aria-hidden].overflow-hidden,[dir="rtl"] footer p[aria-hidden]{direction:ltr}

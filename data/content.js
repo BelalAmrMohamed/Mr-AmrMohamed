@@ -30,3 +30,8 @@ export const contacts = [
   ["LinkedIn", "Professional profile", "https://www.linkedin.com/in/amr-mohammed-94694435b/"],
 ];
 export const VIDEO = "EaqgiH3RU_4";
+
+// Real words from real students or parents, published with their permission.
+// The section stays hidden while this list is empty. Each entry:
+//   { quote: "...", name: "...", role: "Parent of a Grade 6 student" }
+export const testimonials = [];

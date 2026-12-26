@@ -20,6 +20,7 @@
       <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
       <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
       <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/admin/students"><span aria-hidden="true">🎓</span>Students</a>
       <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
       <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
     </nav>
@@ -39,6 +40,7 @@
           <button class="btn" id="csv-btn" type="button">Download for Excel</button>
           <a class="btn" id="edit-link" href="#">Edit test</a>
           <button class="btn" id="copy-btn" type="button">Copy student link</button>
+          <a class="btn" id="wa-btn" target="_blank" rel="noopener" href="#">Send on WhatsApp</a>
         </div>
       </div>
 
@@ -112,6 +114,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
   function renderHeader() {
     $("quiz-title").textContent = quiz.title;
     $("quiz-sub").textContent = `Code ${quiz.code} · ${quiz.is_published ? "open for students" : "not open (draft)"} · ${quiz.auto_grade ? "auto-graded" : "manual grading"}`;
+    $("wa-btn").href = "https://wa.me/?text=" + encodeURIComponent(quiz.title + "\n" + shareUrl());
     $("edit-link").href = "/admin/quizzes?edit=" + quiz.id;
     const pending = attempts.filter((a) => a.status === "pending").length;
     $("grade-btn").hidden = pending === 0;

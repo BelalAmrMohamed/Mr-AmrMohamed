@@ -1,14 +1,16 @@
 "use client";
+import { useT } from "./Lang";
 import { useState } from "react";
 import { VIDEO, wa } from "@/data/content";
 import { Reveal, Magnetic } from "./ui";
 
 // Click-to-load facade: no YouTube JS until the visitor asks for it.
 export default function Lesson() {
+  const t = useT();
   const [play, setPlay] = useState(false);
   return (
     <section id="lesson" className="container-x py-28 md:py-40">
-      <Reveal className="mb-12 max-w-2xl"><p className="eyebrow mb-4">Sample lesson</p><h2 className="h2">See my teaching in action.</h2></Reveal>
+      <Reveal className="mb-12 max-w-2xl"><p className="eyebrow mb-4">{t("Sample lesson")}</p><h2 className="h2">{t("See my teaching in action.")}</h2></Reveal>
       <Reveal>
         <div className="card aspect-video">
           {play ? (
@@ -25,8 +27,8 @@ export default function Lesson() {
         </div>
       </Reveal>
       <Reveal className="mt-10 flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-md text-muted">Like what you see? Let's talk about how I can help you reach your English goals.</p>
-        <Magnetic href={wa("Hello Mr. Amr, I watched your sample lesson and I'd like to learn more")} target="_blank" rel="noopener noreferrer" className="btn-gold">Start your journey →</Magnetic>
+        <p className="max-w-md text-muted">{t("Like what you see? Let's talk about how I can help you reach your English goals.")}</p>
+        <Magnetic href={wa("Hello Mr. Amr, I watched your sample lesson and I'd like to learn more")} target="_blank" rel="noopener noreferrer" className="btn-gold">{t("Start your journey →")}</Magnetic>
       </Reveal>
     </section>
   );

@@ -7,6 +7,7 @@
   ],
   "rewrites": [
     { "source": "/admin/dashboard", "destination": "/admin/dashboard.html" },
+    { "source": "/admin/students", "destination": "/admin/students.html" },
     { "source": "/admin/quizzes", "destination": "/admin/quizzes.html" },
     { "source": "/admin/quiz-results", "destination": "/admin/quiz-results.html" },
     { "source": "/quiz", "destination": "/quiz/index.html" },

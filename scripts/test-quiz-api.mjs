@@ -304,4 +304,26 @@ await t('deleting a quiz removes questions, attempts, answers', async () => {
   assert.equal((await call(adminQuizzes, { token: 'teacher-token', query: { id: quiz.id } })).status, 404);
 });
 
+{
+  const { default: students } = await import('../server/admin/students.js');
+  const { isRateLimited } = await import('../server/_lib/rate-limit.js');
+  const call = (query, token) => new Promise((resolve) => {
+    const res = { code: 200, setHeader() {}, status(n) { this.code = n; return this; }, json(b) { resolve({ code: this.code, b }); }, end() { resolve({ code: this.code }); } };
+    students({ method: 'GET', headers: token ? { authorization: `Bearer ${token}` } : {}, query }, res);
+  });
+  T.quiz_attempts.push({ id: randomUUID(), quiz_id: 'gone', student_name: 'History Kid', status: 'graded', score: 3, max_score: 4, submitted_at: '2026-01-01T00:00:00Z' });
+  assert.notEqual((await call({})).code, 200);
+  const list = await call({}, 'teacher-token');
+  const kid = list.b.students.find((x) => x.name === 'History Kid');
+  assert.equal(kid.average, 75);
+  assert.equal((await call({ key: kid.key }, 'teacher-token')).b.attempts.length, 1);
+  console.log('ok   student history groups attempts and needs a teacher');
+
+  const req = { headers: { 'x-forwarded-for': '9.9.9.9' } };
+  assert.equal(await isRateLimited(req, 't', [[2, 60]]), false);
+  assert.equal(await isRateLimited(req, 't', [[2, 60]]), false);
+  assert.equal(await isRateLimited(req, 't', [[2, 60]]), true);
+  console.log('ok   rate limit blocks after the maximum');
+}
+
 console.log('\nAll quiz-api tests passed.');

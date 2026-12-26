@@ -52,6 +52,7 @@ import { useState } from "react";
 export function useFx() {
   const [fx, set] = useState(false);
   useEffect(() => {
+    if (document.documentElement.dir === "rtl" || localStorage.getItem("lang") === "ar") return;
     const q = matchMedia("(min-width:1024px) and (prefers-reduced-motion:no-preference)");
     const u = () => set(q.matches);
     u(); q.addEventListener("change", u);

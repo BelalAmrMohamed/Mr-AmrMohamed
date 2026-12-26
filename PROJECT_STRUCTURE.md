@@ -20,9 +20,9 @@ Mr. Amr Mohamed/
 ├── README.md
 ├── tailwind.config.js
 ├── vercel.json
-├── app/ [9.84 KB, 229 LOC]
-│   ├── api/ [4.57 KB, 135 LOC]
-│   │   ├── admin/ [2.15 KB, 63 LOC]
+├── app/ [11.65 KB, 264 LOC]
+│   ├── api/ [4.88 KB, 144 LOC]
+│   │   ├── admin/ [2.46 KB, 72 LOC]
 │   │   │   ├── cleanup/ [315 B, 9 LOC]
 │   │   │   │   └── route.js
 │   │   │   │
@@ -41,7 +41,10 @@ Mr. Amr Mohamed/
 │   │   │   ├── quizzes/ [315 B, 9 LOC]
 │   │   │   │   └── route.js
 │   │   │   │
-│   │   │   └── stats/ [313 B, 9 LOC]
+│   │   │   ├── stats/ [313 B, 9 LOC]
+│   │   │   │   └── route.js
+│   │   │   │
+│   │   │   └── students/ [316 B, 9 LOC]
 │   │   │       └── route.js
 │   │   │
 │   │   ├── chat/ [306 B, 9 LOC]
@@ -73,13 +76,14 @@ Mr. Amr Mohamed/
 │   ├── layout.jsx
 │   └── page.jsx
 │
-├── components/ [30.95 KB, 629 LOC]
+├── components/ [34.77 KB, 719 LOC]
 │   ├── About.jsx
 │   ├── AboutFlat.jsx
 │   ├── AboutPan.jsx
 │   ├── Contact.jsx
 │   ├── Footer.jsx
 │   ├── Hero.jsx
+│   ├── Lang.jsx
 │   ├── Lesson.jsx
 │   ├── Marquee.jsx
 │   ├── Nav.jsx
@@ -88,14 +92,16 @@ Mr. Amr Mohamed/
 │   ├── ServicesFlat.jsx
 │   ├── ServicesFly.jsx
 │   ├── SmoothScroll.jsx
+│   ├── Testimonials.jsx
 │   ├── Theme.jsx
 │   ├── Tunnel.jsx
 │   └── ui.jsx
 │
-├── data/ [3.08 KB, 33 LOC]
+├── data/ [11.49 KB, 136 LOC]
+│   ├── ar.js
 │   └── content.js
 │
-├── docs/ [39.52 KB, 949 LOC]
+├── docs/ [38.69 KB, 942 LOC]
 │   ├── animated-ui-components/ [23.29 KB, 607 LOC]
 │   │   └── sign-in-page-template.html
 │   │
@@ -107,14 +113,15 @@ Mr. Amr Mohamed/
 ├── lib/ [1.79 KB, 35 LOC]
 │   └── vercel-adapter.js
 │
-├── public/ [1.34 MB, 6921 LOC]
-│   ├── admin/ [107.73 KB, 2607 LOC]
+├── public/ [1.44 MB, 7261 LOC]
+│   ├── admin/ [114.99 KB, 2751 LOC]
 │   │   ├── admin.css
 │   │   ├── dashboard.html
 │   │   ├── index.html
 │   │   ├── quiz-admin.js
 │   │   ├── quiz-results.html
-│   │   └── quizzes.html
+│   │   ├── quizzes.html
+│   │   └── students.html
 │   │
 │   ├── ai/ [93.39 KB, 2879 LOC]
 │   │   ├── api.js
@@ -129,11 +136,18 @@ Mr. Amr Mohamed/
 │   │       ├── profile.png
 │   │       └── thumbnail.jpg
 │   │
+│   ├── icons/ [85.12 KB, 0 LOC]
+│   │   ├── apple-touch-icon.png
+│   │   ├── icon-192.png
+│   │   ├── icon-512.png
+│   │   └── icon-maskable-512.png
+│   │
 │   ├── js/ [16.33 KB, 485 LOC]
 │   │   ├── analytics.js
 │   │   └── main.js
 │   │
-│   ├── quiz/ [34.39 KB, 632 LOC]
+│   ├── quiz/ [40.09 KB, 742 LOC]
+│   │   ├── i18n.js
 │   │   ├── index.html
 │   │   ├── quiz.css
 │   │   └── take.html
@@ -141,38 +155,43 @@ Mr. Amr Mohamed/
 │   ├── favicon.ico
 │   ├── favicon.png
 │   ├── google0c1df2c3df22a824.html
+│   ├── llms.txt
 │   ├── manifest.json
+│   ├── pwa.js
 │   ├── robots.txt
 │   ├── sitemap.xml
-│   └── storage.js
+│   ├── storage.js
+│   └── sw.js
 │
-├── scripts/ [38.51 KB, 915 LOC]
+├── scripts/ [39.85 KB, 937 LOC]
 │   ├── commit.js
 │   ├── git-changes.js
 │   ├── map.js
 │   ├── test-quiz-api.mjs
 │   └── test-quiz-grade.mjs
 │
-├── server/ [83.58 KB, 2213 LOC]
-│   ├── _lib/ [18.04 KB, 520 LOC]
+├── server/ [89.17 KB, 2349 LOC]
+│   ├── _lib/ [19.4 KB, 558 LOC]
 │   │   ├── auth.js
 │   │   ├── env.js
 │   │   ├── placement.js
 │   │   ├── quiz-grade.js
 │   │   ├── quiz-util.js
+│   │   ├── rate-limit.js
 │   │   ├── request-meta.js
 │   │   └── supabase.js
 │   │
-│   ├── admin/ [29.51 KB, 771 LOC]
+│   ├── admin/ [32.78 KB, 848 LOC]
 │   │   ├── cleanup.js
 │   │   ├── diag.js
 │   │   ├── mcp-token.js
 │   │   ├── me.js
 │   │   ├── quiz-results.js
 │   │   ├── quizzes.js
-│   │   └── stats.js
+│   │   ├── stats.js
+│   │   └── students.js
 │   │
-│   ├── quiz/ [10.27 KB, 299 LOC]
+│   ├── quiz/ [10.64 KB, 306 LOC]
 │   │   ├── get.js
 │   │   ├── list.js
 │   │   └── submit.js
@@ -183,15 +202,16 @@ Mr. Amr Mohamed/
 │   ├── public-config.js
 │   └── track.js
 │
-└── supabase/ [78.65 KB, 887 LOC]
-    ├── migrations/ [63.03 KB, 472 LOC]
+└── supabase/ [79.9 KB, 914 LOC]
+    ├── migrations/ [64.28 KB, 499 LOC]
     │   ├── 20261009000000_admin_analytics.sql
     │   ├── 20261009103000_admin_analytics_auth_update.sql
     │   ├── 20261009150000_grant_service_role.sql
     │   ├── 20261025000000_quizzes.sql
     │   ├── 20261211000000_placement_test.sql
     │   ├── 20261212000000_mcp_tokens.sql
-    │   └── 20261226000000_practice_tests.sql
+    │   ├── 20261226000000_practice_tests.sql
+    │   └── 20261226100000_rate_limits_and_placement.sql
     │
     └── config.toml
 ```
@@ -202,58 +222,58 @@ Mr. Amr Mohamed/
 
 | Directory | Lines of Code |
 |-----------|---------------|
-| `public` | 6921 |
-| `server` | 2213 |
-| `docs` | 949 |
-| `scripts` | 915 |
-| `supabase` | 887 |
-| `components` | 629 |
-| `(root)` | 356 |
-| `app` | 229 |
+| `public` | 7261 |
+| `server` | 2349 |
+| `docs` | 942 |
+| `scripts` | 937 |
+| `supabase` | 914 |
+| `components` | 719 |
+| `(root)` | 360 |
+| `app` | 264 |
+| `data` | 136 |
 | `lib` | 35 |
-| `data` | 33 |
 
 ### Top 10 Largest Code Files
 
 | File | Lines of Code |
 |------|---------------|
 | `public/ai/chat.css` | 1385 |
-| `public/admin/dashboard.html` | 961 |
+| `public/admin/dashboard.html` | 962 |
 | `public/ai/app.js` | 874 |
+| `public/admin/quizzes.html` | 609 |
 | `docs/animated-ui-components/sign-in-page-template.html` | 607 |
-| `public/admin/quizzes.html` | 586 |
 | `public/admin/index.html` | 570 |
 | `public/ai/tools.js` | 440 |
-| `public/quiz/take.html` | 421 |
+| `public/quiz/take.html` | 426 |
 | `supabase/config.toml` | 415 |
-| `public/admin/quiz-results.html` | 356 |
+| `public/admin/quiz-results.html` | 359 |
 
 ### Code Files
 
 | Extension | Files | Lines of Code | Size |
 |-----------|-------|---------------|------------|
-| .js | 52 | 5208 | 198.79 KB |
-| .jsx | 19 | 689 | 33.82 KB |
-| .html | 8 | 3560 | 147.08 KB |
-| .sql | 7 | 472 | 63.03 KB |
-| .md | 6 | 609 | 25.38 KB |
-| .json | 5 | 151 | 69.67 KB |
-| .css | 4 | 1629 | 49.75 KB |
-| .mjs | 2 | 416 | 20.74 KB |
-| .txt | 1 | 4 | 81 B |
+| .js | 59 | 5671 | 223.58 KB |
+| .jsx | 21 | 799 | 38.85 KB |
+| .html | 9 | 3711 | 154.47 KB |
+| .sql | 8 | 499 | 64.28 KB |
+| .md | 6 | 604 | 24.89 KB |
+| .json | 5 | 104 | 68.33 KB |
+| .css | 4 | 1641 | 50.63 KB |
+| .txt | 2 | 21 | 850 B |
+| .mjs | 2 | 438 | 22.08 KB |
 | .xml | 1 | 14 | 429 B |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **106** | **13167** | **624.38 KB** |
+| **Total** | **118** | **13917** | **663.99 KB** |
 
 ### Binary / Media Files (Physical Size)
 
 | Extension | Files | Size |
 |-----------|-------|------------|
+| .png | 6 | 889.12 KB |
 | .jpg | 2 | 229.37 KB |
-| .png | 2 | 803.99 KB |
 | .jpeg | 1 | 36.16 KB |
 | .ico | 1 | 36.92 KB |
-| **Total** | **6** | **1.08 MB** |
+| **Total** | **10** | **1.16 MB** |
 
-**Grand Total Files:** 112  
-**Total Repository Size:** 1.69 MB
+**Grand Total Files:** 128  
+**Total Repository Size:** 1.81 MB
