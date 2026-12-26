@@ -82,7 +82,7 @@ Mr. Amr Mohamed/
 │   ├── layout.jsx
 │   └── page.jsx
 │
-├── components/ [34.77 KB, 719 LOC]
+├── components/ [34.79 KB, 719 LOC]
 │   ├── About.jsx
 │   ├── AboutFlat.jsx
 │   ├── AboutPan.jsx
@@ -241,7 +241,7 @@ Mr. Amr Mohamed/
 | `docs` | 947 |
 | `supabase` | 922 |
 | `components` | 719 |
-| `(root)` | 382 |
+| `(root)` | 395 |
 | `app` | 285 |
 | `data` | 136 |
 | `lib` | 35 |
@@ -266,17 +266,17 @@ Mr. Amr Mohamed/
 | Extension | Files | Lines of Code | Size |
 |-----------|-------|---------------|------------|
 | .js | 66 | 6219 | 269.08 KB |
-| .jsx | 21 | 799 | 38.85 KB |
+| .jsx | 21 | 799 | 38.87 KB |
 | .html | 10 | 3886 | 163.07 KB |
 | .sql | 9 | 507 | 64.76 KB |
-| .md | 6 | 629 | 25.84 KB |
+| .md | 6 | 642 | 26.34 KB |
 | .json | 5 | 105 | 68.4 KB |
 | .css | 4 | 1742 | 59.5 KB |
 | .txt | 2 | 21 | 850 B |
 | .mjs | 2 | 466 | 24.17 KB |
 | .xml | 1 | 14 | 429 B |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **127** | **14803** | **730.54 KB** |
+| **Total** | **127** | **14816** | **731.06 KB** |
 
 ### Binary / Media Files (Physical Size)
 
