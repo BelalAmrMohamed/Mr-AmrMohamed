@@ -107,7 +107,7 @@ Mr. Amr Mohamed/
 ├── lib/ [1.79 KB, 35 LOC]
 │   └── vercel-adapter.js
 │
-├── public/ [1.29 MB, 6814 LOC]
+├── public/ [1.33 MB, 6814 LOC]
 │   ├── admin/ [101.18 KB, 2531 LOC]
 │   │   ├── dashboard.html
 │   │   ├── index.html
@@ -137,6 +137,7 @@ Mr. Amr Mohamed/
 │   │   ├── quiz.css
 │   │   └── take.html
 │   │
+│   ├── favicon.ico
 │   ├── favicon.png
 │   ├── google0c1df2c3df22a824.html
 │   ├── manifest.json
@@ -205,7 +206,7 @@ Mr. Amr Mohamed/
 | `scripts` | 915 |
 | `supabase` | 755 |
 | `components` | 628 |
-| `(root)` | 345 |
+| `(root)` | 354 |
 | `app` | 229 |
 | `lib` | 35 |
 | `data` | 33 |
@@ -232,7 +233,7 @@ Mr. Amr Mohamed/
 | .js | 52 | 5204 | 198.56 KB |
 | .jsx | 19 | 688 | 33.56 KB |
 | .html | 8 | 3514 | 143.22 KB |
-| .md | 6 | 601 | 25.12 KB |
+| .md | 6 | 610 | 25.44 KB |
 | .sql | 6 | 340 | 29 KB |
 | .json | 5 | 151 | 69.67 KB |
 | .css | 3 | 1572 | 45.86 KB |
@@ -240,7 +241,7 @@ Mr. Amr Mohamed/
 | .txt | 1 | 4 | 81 B |
 | .xml | 1 | 14 | 430 B |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **104** | **12919** | **581.86 KB** |
+| **Total** | **104** | **12928** | **582.18 KB** |
 
 ### Binary / Media Files (Physical Size)
 
@@ -249,7 +250,8 @@ Mr. Amr Mohamed/
 | .jpg | 2 | 229.37 KB |
 | .png | 2 | 803.99 KB |
 | .jpeg | 1 | 36.16 KB |
-| **Total** | **5** | **1.04 MB** |
+| .ico | 1 | 36.92 KB |
+| **Total** | **6** | **1.08 MB** |
 
-**Grand Total Files:** 109  
-**Total Repository Size:** 1.61 MB
+**Grand Total Files:** 110  
+**Total Repository Size:** 1.65 MB
