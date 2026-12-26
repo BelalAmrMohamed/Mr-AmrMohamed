@@ -9,6 +9,7 @@ module.exports = {
       { source: "/admin/dashboard", destination: "/admin/dashboard.html" },
       { source: "/quiz", destination: "/quiz/index.html" },
       { source: "/quiz/take", destination: "/quiz/take.html" },
+      { source: "/admin/admins", destination: "/admin/admins.html" },
       { source: "/admin/students", destination: "/admin/students.html" },
       { source: "/admin/quizzes", destination: "/admin/quizzes.html" },
       { source: "/admin/quiz-results", destination: "/admin/quiz-results.html" },

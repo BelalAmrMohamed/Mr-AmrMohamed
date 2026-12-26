@@ -326,4 +326,32 @@ await t('deleting a quiz removes questions, attempts, answers', async () => {
   console.log('ok   rate limit blocks after the maximum');
 }
 
+{
+  const { default: admins } = await import('../server/admin/admins.js');
+  const { default: notes } = await import('../server/admin/notifications.js');
+  T.mcp_tokens = [];
+  Object.assign(T.admin_emails[0], { is_owner: true });
+  TOKENS['helper-token'] = { id: 'u-h', email: 'helper@example.com', user_metadata: {} };
+  const call = (fn, method, token, { query = {}, body } = {}) => new Promise((resolve) => {
+    const res = { code: 200, setHeader() {}, status(n) { this.code = n; return this; }, json(b) { resolve({ code: this.code, b }); }, end() { resolve({ code: this.code }); } };
+    fn({ method, headers: { authorization: `Bearer ${token}` }, query, body }, res);
+  });
+  assert.equal((await call(admins, 'POST', 'teacher-token', { body: { email: 'nope' } })).code, 400);
+  assert.equal((await call(admins, 'POST', 'teacher-token', { body: { email: 'Helper@Example.com' } })).code, 200);
+  assert.equal((await call(admins, 'GET', 'helper-token')).b.canManage, false);
+  assert.equal((await call(admins, 'DELETE', 'helper-token', { query: { email: 'teacher@example.com' } })).code, 403);
+  assert.equal((await call(admins, 'DELETE', 'teacher-token', { query: { email: 'teacher@example.com' } })).code, 400);
+  assert.equal((await call(admins, 'DELETE', 'teacher-token', { query: { email: 'helper@example.com' } })).code, 200);
+  assert.equal((await call(admins, 'GET', 'helper-token')).code, 403);
+  console.log('ok   admins: owners add and remove, others cannot, removal is immediate');
+
+  T.quiz_attempts.push({ id: randomUUID(), quiz_id: randomUUID(), student_name: 'New Kid', status: 'pending', submitted_at: new Date().toISOString() });
+  T.admin_emails[0].notifications_seen_at = new Date(Date.now() - 1000).toISOString();
+  const first = (await call(notes, 'GET', 'teacher-token')).b;
+  assert.ok(first.unread >= 1 && first.pending >= 1);
+  await call(notes, 'POST', 'teacher-token', { body: { upTo: first.items[0].submitted_at } });
+  assert.equal((await call(notes, 'GET', 'teacher-token')).b.unread, 0);
+  console.log('ok   notifications count unread submissions and mark them read');
+}
+
 console.log('\nAll quiz-api tests passed.');

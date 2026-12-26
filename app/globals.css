@@ -37,3 +37,6 @@ body{@apply bg-bg text-fg font-sans antialiased;transition:background .4s,color 
 /* the English-only parts keep their own direction */
 .ai-modal,.ai-custom-dialog,.ai-widget-btn{direction:ltr}
 [dir="rtl"] [aria-hidden].overflow-hidden,[dir="rtl"] footer p[aria-hidden]{direction:ltr}
+/* Arabic has no true italic; the slanted fallback was clipped at the start of the line. */
+[dir="rtl"] .italic{font-style:normal}
+[dir="rtl"] h1 > span{padding-inline:.08em}

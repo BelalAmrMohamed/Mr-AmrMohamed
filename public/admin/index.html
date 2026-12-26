@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/admin/boot.js"></script>
+  <script src="/admin/i18n.js"></script>
+  <script>
+    // A saved session means "go straight in". The dashboard verifies it and sends
+    // you back with ?signin=1 if it is no longer valid, which skips this shortcut.
+    (function () {
+      try {
+        if (location.search || location.hash) return;
+        for (var i = 0; i < localStorage.length; i++) {
+          if (/^sb-.+-auth-token$/.test(localStorage.key(i))) return location.replace("/admin/dashboard");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
@@ -229,6 +243,11 @@
     }
     .error-banner.is-visible { display: block; }
 
+    .prefs { position: absolute; z-index: 20; top: 1.5rem; inset-inline-end: 1.25rem; display: flex; gap: .5rem; }
+    .prefs button { min-width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+    .prefs button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+    [dir="rtl"] a[href="/"] .icon { transform: scaleX(-1); }
     .footnote { font-size: 0.78rem; color: var(--muted-foreground); }
 
     @media (min-width: 640px) {
@@ -271,6 +290,11 @@
         </figcaption>
       </figure>
     </aside>
+
+    <div class="prefs">
+      <button type="button" id="lang-btn" data-no-i18n></button>
+      <button type="button" id="theme-btn"></button>
+    </div>
 
     <div class="login-main" data-slot="login-main">
       <div class="main-glow" aria-hidden="true">
@@ -341,6 +365,23 @@
     </div>
   </section>
 
+  <script>
+    (function () {
+      var p = window.adminPrefs, lang = document.getElementById("lang-btn"), theme = document.getElementById("theme-btn");
+      lang.textContent = p.ar ? "EN" : "ع";
+      lang.setAttribute("aria-label", p.ar ? "English" : "العربية");
+      lang.onclick = p.toggleLang;
+      function paint() {
+        var dark = document.documentElement.classList.contains("dark");
+        theme.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+          (dark ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>') + "</svg>";
+        theme.setAttribute("aria-label", window.T(dark ? "Switch to light mode" : "Switch to dark mode"));
+      }
+      theme.onclick = function () { p.toggleTheme(); paint(); };
+      paint();
+    })();
+  </script>
+
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -379,7 +420,7 @@
     const statusEl = document.getElementById("auth-status");
 
     function showError(msg) {
-      errorBanner.textContent = msg;
+      errorBanner.textContent = window.T(msg);
       errorBanner.classList.add("is-visible");
     }
     function clearError() {

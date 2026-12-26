@@ -172,3 +172,8 @@ Their email isn't in `admin_emails` yet — add it there (step 5).
 **Email sign-in says "Incorrect email or password"**
 The account doesn't exist yet in Supabase Auth, or the password is wrong —
 create/reset it from Supabase → Authentication → Users (step 4).
+
+## Managing admins from the website
+Apply `20261226200000_admins_and_notifications.sql` (`supabase db push`), then open `/admin/admins`.
+Owners (the two seeded emails) can add and remove admins. Removing an admin also revokes a Claude
+connector token they created.

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<script src="/admin/boot.js"></script>
+<script src="/admin/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Tests — Amr Mohamed Ahmed</title>
@@ -16,14 +18,7 @@
 <div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
 
 <div id="app" hidden>
-  <nav class="anav" aria-label="Admin">
-      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
-      <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
-      <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
-      <a href="/admin/students"><span aria-hidden="true">🎓</span>Students</a>
-      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
-      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
-    </nav>
+  <script src="/admin/shell.js"></script>
 
   <main>
     <div id="msg"></div>
@@ -46,7 +41,7 @@
       </div>
       <div class="panel help">
         <b>How it works</b>
-        <ol><li>Create a test and add your questions.</li><li>Turn on “Open for students” and save.</li><li>Press “Copy link” and send it to your students.</li><li>Press “Results” to read their answers.</li></ol>
+        <ol><li>Create a test and add your questions.</li><li>Turn on “Open for students” and save.</li><li>Press “Share” and send it to your students.</li><li>Press “Results” to read their answers.</li></ol>
       </div>
       <details class="more">
         <summary>Advanced: connect Claude</summary>
@@ -143,7 +138,7 @@
 </div>
 
 <script type="module">
-import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
+import { initAdmin, escapeHtml as esc, share } from "/admin/quiz-admin.js";
 
 (async function () {
   "use strict";
@@ -162,7 +157,9 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
 
   const shareUrl = (code) => location.origin + "/quiz/take?c=" + code;
 
-  const waUrl = (title, code) => "https://wa.me/?text=" + encodeURIComponent(title + "\n" + shareUrl(code));
+  async function shareTest(title, code) {
+    if ((await share(title, shareUrl(code))) === "copied") flash(T("Link copied. Paste it in any app."), "ok");
+  }
 
   async function duplicate(id) {
     const d = await api("/api/admin/quizzes?id=" + id);
@@ -178,8 +175,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   }
 
   async function copy(text) {
-    try { await navigator.clipboard.writeText(text); flash("Link copied.", "ok"); }
-    catch { window.prompt("Copy this link:", text); }
+    try { await navigator.clipboard.writeText(text); flash(T("Link copied."), "ok"); }
+    catch { window.prompt(T("Copy this link:"), text); }
   }
 
   // ---------- list view ----------
@@ -194,17 +191,13 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     $("list-empty").hidden = quizzes.length > 0;
     $("quiz-rows").innerHTML = quizzes.map((q) => `
       <tr>
-        <td data-label="Test"><strong>${esc(q.title)}</strong><div class="muted" style="font-size:.75rem">Code: ${esc(q.code)}</div></td>
+        <td data-label="Test"><strong data-no-i18n dir="auto">${esc(q.title)}</strong><div class="muted" style="font-size:.75rem">${T("Code: {0}", esc(q.code))}</div></td>
         <td data-label="Status">${statusBadge(q)}${q.auto_grade ? "" : ' <span class="badge amber">Manual grading</span>'}</td>
         <td data-label="Questions">${q.question_count}</td>
-        <td data-label="Answers">${q.attempt_count}${q.pending_count ? ` <span class="badge amber">${q.pending_count} to grade</span>` : ""}</td>
+        <td data-label="Answers">${q.attempt_count}${q.pending_count ? ` <span class="badge amber">${T("{0} to grade", q.pending_count)}</span>` : ""}</td>
         <td class="row-actions">
           <a class="btn btn-sm btn-primary" href="/admin/quiz-results?id=${q.id}">Results</a>
-          <button class="btn btn-sm" data-act="edit" data-id="${q.id}" type="button">Edit</button>
-          <button class="btn btn-sm" data-act="copy" data-code="${esc(q.code)}" type="button">Copy link</button>
-          <a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(waUrl(q.title, q.code))}">WhatsApp</a>
-          <button class="btn btn-sm" data-act="dup" data-id="${q.id}" type="button">Duplicate</button>
-          <button class="btn btn-sm btn-danger" data-act="delete" data-id="${q.id}" type="button">Delete</button>
+          <button class="btn btn-sm more-btn" data-more="${q.id}" type="button" aria-label="More actions" title="More actions" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
         </td>
       </tr>`).join("");
   }
@@ -220,33 +213,84 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     }
   }
 
-  $("quiz-rows").addEventListener("click", async (ev) => {
+  // ---------- the "more" menu of a test ----------
+  const ACTIONS = [
+    ["edit", "Edit", '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],
+    ["copy", "Copy link", '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'],
+    ["share", "Share", '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'],
+    ["dup", "Duplicate", '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'],
+    ["delete", "Delete", '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'],
+  ];
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.setAttribute("role", "menu");
+  menu.hidden = true;
+  menu.innerHTML = ACTIONS.map(([act, label, path]) => `<button type="button" role="menuitem" data-act="${act}"${act === "delete" ? ' class="danger"' : ""}><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg><span>${label}</span></button>`).join("");
+  document.body.appendChild(menu);
+  let opener = null, openerTop = 0;
+
+  function closeMenu(refocus) {
+    if (!opener) return;
+    opener.setAttribute("aria-expanded", "false");
+    if (refocus) opener.focus();
+    opener = null;
+    menu.hidden = true;
+  }
+  function openMenu(btn) {
+    closeMenu();
+    opener = btn;
+    btn.setAttribute("aria-expanded", "true");
+    menu.hidden = false;
+    const r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    const left = document.dir === "rtl" ? r.left : r.right - w;
+    menu.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - w - 8)) + "px";
+    const room = window.innerHeight - r.bottom - (window.innerWidth <= 760 ? 72 : 8);
+    menu.style.top = (room >= h ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px";
+    openerTop = r.top;
+    menu.firstElementChild.focus({ preventScroll: true });
+  }
+  $("quiz-rows").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-more]");
+    if (b) b === opener ? closeMenu() : openMenu(b);
+  });
+  document.addEventListener("pointerdown", (ev) => { if (opener && !menu.contains(ev.target) && !opener.contains(ev.target)) closeMenu(); });
+  // Close once the button has really moved; a late scroll event alone is not a reason.
+  window.addEventListener("scroll", () => { if (opener && Math.abs(opener.getBoundingClientRect().top - openerTop) > 4) closeMenu(); }, true);
+  window.addEventListener("resize", () => closeMenu());
+  menu.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") return closeMenu(true);
+    if (ev.key === "Tab") return closeMenu(true);
+    const step = ev.key === "ArrowDown" ? 1 : ev.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    const list = [...menu.children];
+    list[(list.indexOf(document.activeElement) + step + list.length) % list.length].focus();
+  });
+
+  menu.addEventListener("click", async (ev) => {
     const b = ev.target.closest("button[data-act]");
-    if (!b) return;
+    if (!b || !opener) return;
     const act = b.dataset.act;
+    const q = quizzes.find((x) => x.id === opener.dataset.more);
+    closeMenu(true);
+    if (!q) return;
+    if (act === "copy") return copy(shareUrl(q.code));
+    if (act === "share") return shareTest(q.title, q.code);
+    if (act === "edit") return openEditor(q.id);
     if (act === "dup") {
-      b.disabled = true;
       try {
-        await duplicate(b.dataset.id);
+        await duplicate(q.id);
         await loadList();
-        flash("Copy made. It is a draft until you open it for students.", "ok");
-      } catch (e) { flash(e.message); b.disabled = false; }
+        flash(T("Copy made. It is a draft until you open it for students."), "ok");
+      } catch (e) { flash(e.message); }
       return;
     }
-    if (act === "copy") return copy(shareUrl(b.dataset.code));
-    if (act === "edit") return openEditor(b.dataset.id);
-    if (act === "delete") {
-      const q = quizzes.find((x) => x.id === b.dataset.id);
-      if (!q) return;
-      const msg = `Delete “${q.title}”?\n\nThis also deletes its ${q.attempt_count} student attempt(s) and cannot be undone.`;
-      if (!window.confirm(msg)) return;
-      b.disabled = true;
-      try {
-        await api("/api/admin/quizzes?id=" + q.id, { method: "DELETE" });
-        flash("Test deleted.", "ok");
-        await loadList();
-      } catch (e) { flash(e.message); b.disabled = false; }
-    }
+    if (!window.confirm(T("Delete “{0}”?\n\nThis also deletes its {1} student attempt(s) and cannot be undone.", q.title, q.attempt_count))) return;
+    try {
+      await api("/api/admin/quizzes?id=" + q.id, { method: "DELETE" });
+      flash(T("Test deleted."), "ok");
+      await loadList();
+    } catch (e) { flash(e.message); }
   });
 
   // ---------- editor model ----------
@@ -304,7 +348,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   }
 
   function fillForm(e) {
-    $("edit-title").textContent = e.id ? "Edit test" : "New test";
+    $("edit-title").textContent = T(e.id ? "Edit test" : "New test");
     $("f-title").value = e.title;
     $("f-desc").value = e.description;
     $("f-time").value = e.time_limit_minutes ?? "";
@@ -337,12 +381,13 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     if (!editing.code) { slot.innerHTML = ""; return; }
     const url = shareUrl(editing.code);
     slot.innerHTML = `<div class="share-box" style="margin-bottom:1rem">
-        <span><strong>Student link:</strong> <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></span>
+        <span><strong>Student link:</strong> <a href="${esc(url)}" target="_blank" rel="noopener" data-no-i18n dir="ltr">${esc(url)}</a></span>
         <button class="btn btn-sm" type="button" id="copy-share">Copy</button>
-        <a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(waUrl(editing.title, editing.code))}">Send on WhatsApp</a>
+        <button class="btn btn-sm" type="button" id="share-share">Share</button>
         ${editing.is_published ? "" : '<span class="note">(not open yet — tick “Open for students” and save)</span>'}
       </div>`;
     $("copy-share").onclick = () => copy(url);
+    $("share-share").onclick = () => shareTest(editing.title, editing.code);
   }
 
   async function openEditor(id) {
@@ -375,7 +420,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
 
   $("new-btn").onclick = () => openEditor(null);
   $("back-btn").onclick = $("cancel-btn").onclick = () => {
-    if (!dirty || window.confirm("Leave without saving your changes?")) closeEditor();
+    if (!dirty || window.confirm(T("Leave without saving your changes?"))) closeEditor();
   };
 
   // quiz-level fields -> state
@@ -395,13 +440,13 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     let body = "";
     if (q.type === "single" || q.type === "multi") {
       const isSingle = q.type === "single";
-      body += `<div class="sub-label">Answer options — ${isSingle ? "select the one correct answer" : "tick every correct answer"}</div>`;
+      body += `<div class="sub-label">${T(isSingle ? "Answer options — select the one correct answer" : "Answer options — tick every correct answer")}</div>`;
       body += q.options.map((o, oi) => `
         <div class="opt-row">
           <input type="${isSingle ? "radio" : "checkbox"}" name="correct-${i}" data-f="correct" data-qi="${i}" data-oid="${esc(o.id)}"
-            ${isSingle ? (q.correct === o.id ? "checked" : "") : (q.correct.includes(o.id) ? "checked" : "")} aria-label="Mark option ${oi + 1} as correct" />
-          <input type="text" class="inp" data-f="opt-text" data-qi="${i}" data-oi="${oi}" value="${esc(o.text)}" maxlength="500" placeholder="Option ${oi + 1}" />
-          <button class="btn btn-sm btn-danger" type="button" data-act="del-opt" data-qi="${i}" data-oi="${oi}" ${q.options.length <= 2 ? "disabled" : ""} aria-label="Remove option ${oi + 1}">✕</button>
+            ${isSingle ? (q.correct === o.id ? "checked" : "") : (q.correct.includes(o.id) ? "checked" : "")} aria-label="${T("Mark option {0} as correct", oi + 1)}" />
+          <input type="text" class="inp" data-f="opt-text" data-qi="${i}" data-oi="${oi}" value="${esc(o.text)}" maxlength="500" placeholder="${T("Option {0}", oi + 1)}" />
+          <button class="btn btn-sm btn-danger" type="button" data-act="del-opt" data-qi="${i}" data-oi="${oi}" ${q.options.length <= 2 ? "disabled" : ""} aria-label="${T("Remove option {0}", oi + 1)}">✕</button>
         </div>`).join("");
       body += `<div class="btn-row" style="margin-top:.4rem">
           <button class="btn btn-sm" type="button" data-act="add-opt" data-qi="${i}" ${q.options.length >= 10 ? "disabled" : ""}>+ Add option</button>
@@ -419,8 +464,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
         <p class="hint">One line per idea. Separate alternative words with commas — any one of them counts (e.g. <em>because, due to, since</em>). The score is points × ideas found ÷ total ideas. Matching ignores capitals and punctuation, and matches whole words only.</p>`;
       body += q.kw.map((line, ki) => `
         <div class="kw-row">
-          <input type="text" class="inp" data-f="kw" data-qi="${i}" data-ki="${ki}" value="${esc(line)}" maxlength="300" placeholder="Idea ${ki + 1}: word one, word two, …" />
-          <button class="btn btn-sm btn-danger" type="button" data-act="del-kw" data-qi="${i}" data-ki="${ki}" ${q.kw.length <= 1 ? "disabled" : ""} aria-label="Remove idea ${ki + 1}">✕</button>
+          <input type="text" class="inp" data-f="kw" data-qi="${i}" data-ki="${ki}" value="${esc(line)}" maxlength="300" placeholder="${T("Idea {0}: word one, word two, …", ki + 1)}" />
+          <button class="btn btn-sm btn-danger" type="button" data-act="del-kw" data-qi="${i}" data-ki="${ki}" ${q.kw.length <= 1 ? "disabled" : ""} aria-label="${T("Remove idea {0}", ki + 1)}">✕</button>
         </div>`).join("");
       body += `<div class="btn-row" style="margin-top:.4rem">
           <button class="btn btn-sm" type="button" data-act="add-kw" data-qi="${i}" ${q.kw.length >= 30 ? "disabled" : ""}>+ Add idea</button>
@@ -432,7 +477,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     return `
       <div class="q-card" data-qi="${i}">
         <div class="q-head">
-          <span class="q-num">Question ${n}</span>
+          <span class="q-num">${T("Question {0}", n)}</span>
           <span class="badge">${esc(TYPE_LABEL[q.type])}</span>
           <span class="spacer"></span>
           <button class="btn btn-sm" type="button" data-act="up" data-qi="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
@@ -519,7 +564,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
       case "up": if (i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]]; break;
       case "down": if (i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]]; break;
       case "del-q":
-        if (!window.confirm(`Delete question ${i + 1}?` + (q.id ? "\n\nStudents' stored answers to it are deleted when you save." : ""))) return;
+        if (!window.confirm(T("Delete question {0}?", i + 1) + (q.id ? "\n\n" + T("Students' stored answers to it are deleted when you save.") : ""))) return;
         qs.splice(i, 1);
         break;
       case "add-opt": q.options.push(newOpt()); break;
@@ -547,7 +592,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     saving = true;
     const btn = $("save-btn");
     btn.disabled = true;
-    btn.textContent = "Saving…";
+    btn.textContent = T("Saving…");
     flash("");
     try {
       const payload = {
@@ -569,13 +614,13 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
       editing = { ...d.quiz, description: d.quiz.description || "", questions: d.questions.map(fromServerQuestion) };
       fillForm(editing);
       dirty = false;
-      flash("Saved. Share the student link above with your students.", "ok");
+      flash(T("Saved. Share the student link above with your students."), "ok");
     } catch (e) {
       flash(e.message);
     } finally {
       saving = false;
       btn.disabled = false;
-      btn.textContent = "Save test";
+      btn.textContent = T("Save test");
     }
   };
 
@@ -587,7 +632,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   $("edit-view").addEventListener("click", (ev) => { if (ev.target.closest("[data-act],[data-add]")) dirty = true; });
 
   const mcp = async (method) => {
-    if (!window.confirm("The current token will stop working. Continue?")) return;
+    if (!window.confirm(T("The current token will stop working. Continue?"))) return;
     try {
       const d = await api("/api/admin/mcp-token", { method });
       $("mcp-out").innerHTML = d.token

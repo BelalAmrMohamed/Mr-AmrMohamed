@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<script src="/admin/boot.js"></script>
+<script src="/admin/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Quiz results — Amr Mohamed Ahmed</title>
@@ -16,14 +18,7 @@
 <div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
 
 <div id="app" hidden>
-  <nav class="anav" aria-label="Admin">
-      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
-      <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
-      <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
-      <a href="/admin/students"><span aria-hidden="true">🎓</span>Students</a>
-      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
-      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
-    </nav>
+  <script src="/admin/shell.js"></script>
 
   <main class="wide">
     <div id="msg"></div>
@@ -32,7 +27,7 @@
     <div id="page" hidden>
       <div class="panel-head" style="margin-bottom:.8rem">
         <div>
-          <h1 id="quiz-title" style="font-size:1.7rem"></h1>
+          <h1 id="quiz-title" style="font-size:1.7rem" data-no-i18n dir="auto"></h1>
           <p class="note" id="quiz-sub"></p>
         </div>
         <div class="btn-row">
@@ -40,7 +35,7 @@
           <button class="btn" id="csv-btn" type="button">Download for Excel</button>
           <a class="btn" id="edit-link" href="#">Edit test</a>
           <button class="btn" id="copy-btn" type="button">Copy student link</button>
-          <a class="btn" id="wa-btn" target="_blank" rel="noopener" href="#">Send on WhatsApp</a>
+          <button class="btn" id="share-btn" type="button">Share</button>
         </div>
       </div>
 
@@ -78,7 +73,7 @@
 </div>
 
 <script type="module">
-import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
+import { initAdmin, escapeHtml as esc, fmtDate, share } from "/admin/quiz-admin.js";
 
 (async function () {
   "use strict";
@@ -89,8 +84,9 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
 
   const quizId = new URLSearchParams(location.search).get("id");
   let quiz, questions, attempts;
-  let openId = null;
+  let openId = new URLSearchParams(location.search).get("attempt");
 
+  const TYPES = { single: "Multiple choice — one answer", multi: "Multiple choice — one or more answers", true_false: "True / False", essay: "Essay" };
   const num = (v) => (v === null || v === undefined ? null : Number(v));
   const fmtN = (v) => (Math.round(Number(v) * 100) / 100).toString();
   const shareUrl = () => location.origin + "/quiz/take?c=" + quiz.code;
@@ -100,7 +96,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     if (text) window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  if (!quizId) { $("loading").hidden = true; return flash("No quiz selected. Go back to the quiz list."); }
+  if (!quizId) { $("loading").hidden = true; return flash(T("No quiz selected. Go back to the quiz list.")); }
 
   async function load() {
     const d = await api("/api/admin/quiz-results?id=" + encodeURIComponent(quizId));
@@ -113,12 +109,11 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
 
   function renderHeader() {
     $("quiz-title").textContent = quiz.title;
-    $("quiz-sub").textContent = `Code ${quiz.code} · ${quiz.is_published ? "open for students" : "not open (draft)"} · ${quiz.auto_grade ? "auto-graded" : "manual grading"}`;
-    $("wa-btn").href = "https://wa.me/?text=" + encodeURIComponent(quiz.title + "\n" + shareUrl());
+    $("quiz-sub").textContent = `${T("Code {0}", quiz.code)} · ${T(quiz.is_published ? "open for students" : "not open (draft)")} · ${T(quiz.auto_grade ? "auto-graded" : "manual grading")}`;
     $("edit-link").href = "/admin/quizzes?edit=" + quiz.id;
     const pending = attempts.filter((a) => a.status === "pending").length;
     $("grade-btn").hidden = pending === 0;
-    $("grade-btn").textContent = `Auto-grade ${pending} pending`;
+    $("grade-btn").textContent = T("Auto-grade {0} pending", pending);
     const graded = attempts.map(pct).filter((p) => p !== null);
     const avg = graded.length ? Math.round(graded.reduce((s, p) => s + p, 0) / graded.length) : null;
     const best = graded.length ? Math.round(Math.max(...graded)) : null;
@@ -139,7 +134,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     if (!a.started_at) return "";
     const s = Math.round((new Date(a.submitted_at) - new Date(a.started_at)) / 1000);
     if (!Number.isFinite(s) || s < 0) return "";
-    return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s";
+    return T("{0}m {1}s", Math.floor(s / 60), String(s % 60).padStart(2, "0"));
   }
   function scoreCell(a) {
     if (a.score === null || a.score === undefined) return '<span class="muted">—</span>';
@@ -152,10 +147,10 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     const rows = attempts.filter((a) => !term || a.student_name.toLowerCase().includes(term) || (a.student_email || "").toLowerCase().includes(term));
     $("att-table").hidden = rows.length === 0;
     $("att-empty").hidden = rows.length > 0;
-    $("att-empty").textContent = attempts.length ? "No attempts match your search." : "No one has taken this quiz yet.";
+    $("att-empty").textContent = T(attempts.length ? "No attempts match your search." : "No one has taken this quiz yet.");
     $("att-rows").innerHTML = rows.map((a) => `
       <tr class="clickable" data-id="${a.id}" tabindex="0">
-        <td data-label="Student"><strong>${esc(a.student_name)}</strong>${a.student_email ? `<div class="muted" style="font-size:.75rem">${esc(a.student_email)}</div>` : '<div class="muted" style="font-size:.75rem">typed name</div>'}</td>
+        <td data-label="Student"><strong data-no-i18n>${esc(a.student_name)}</strong>${a.student_email ? `<div data-no-i18n class="muted" style="font-size:.75rem">${esc(a.student_email)}</div>` : '<div class="muted" style="font-size:.75rem">typed name</div>'}</td>
         <td data-label="Submitted">${esc(fmtDate(a.submitted_at))}</td>
         <td data-label="Time taken">${esc(took(a))}</td>
         <td data-label="Score">${a.level ? `<span class="badge green">${esc(a.level)}</span> ` : ""}${scoreCell(a)}</td>
@@ -182,16 +177,16 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
           const c = counts[o.id] || 0;
           const share = ans.length ? (c / ans.length) * 100 : 0;
           return `<div style="display:grid;grid-template-columns:minmax(8rem,16rem) 1fr 4rem;gap:.6rem;align-items:center;font-size:.82rem;margin-bottom:.3rem">
-            <span>${correct.has(o.id) ? "✓ " : ""}${esc(o.text)}</span><div class="bar"><span style="width:${share}%"></span></div><span class="muted">${c} (${Math.round(share)}%)</span></div>`;
+            <span data-no-i18n dir="auto">${correct.has(o.id) ? "✓ " : ""}${esc(o.text)}</span><div class="bar"><span style="width:${share}%"></span></div><span class="muted">${c} (${Math.round(share)}%)</span></div>`;
         }).join("") + "</div>";
       } else if (q.type === "true_false") {
         const t = ans.filter((x) => x.answer === true).length, f = ans.filter((x) => x.answer === false).length;
-        extra = `<p class="note" style="margin-top:.5rem">Answered True: ${t} · Answered False: ${f} · Correct: ${q.correct ? "True" : "False"}</p>`;
+        extra = `<p class="note" style="margin-top:.5rem">${T("Answered True: {0} · Answered False: {1} · Correct: {2}", t, f, T(q.correct ? "True" : "False"))}</p>`;
       }
       return `<div class="review-item">
-        <div class="q-meta"><strong>Question ${i + 1} · ${esc(q.type.replace("_", "/"))}</strong>
-          <span>${avg === null ? "Not graded yet" : `Average ${Math.round(avg * 100)}% of ${fmtN(max)} pt`} · ${ans.length} answer${ans.length === 1 ? "" : "s"}</span></div>
-        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>${extra}</div>`;
+        <div class="q-meta"><strong>${T("Question {0}", i + 1)} · ${T(TYPES[q.type])}</strong>
+          <span>${avg === null ? T("Not graded yet") : T("Average {0}% of {1} pt", Math.round(avg * 100), fmtN(max))} · ${T("Answers: {0}", ans.length)}</span></div>
+        <div data-no-i18n dir="auto" style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>${extra}</div>`;
     }).join("") || '<p class="empty-note">No questions.</p>';
   }
 
@@ -209,8 +204,8 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     const correct = new Set([].concat(q.correct ?? []));
     return q.options.map((o) => {
       const cls = correct.has(o.id) ? "right" : picked.has(o.id) ? "wrong" : "";
-      const tags = [correct.has(o.id) ? "correct answer" : "", picked.has(o.id) ? "student chose this" : ""].filter(Boolean).join(" · ");
-      return `<div class="choice ${cls}" style="cursor:default;margin-bottom:.35rem;padding:.55rem .8rem;font-size:.9rem"><span class="mark ${q.type === "single" ? "round" : "sq"}" style="${picked.has(o.id) ? "background:var(--navy);border-color:var(--navy);box-shadow:inset 0 0 0 3px #fff" : ""}"></span><span>${esc(o.text)}${tags ? ` <span class="muted" style="font-size:.74rem">— ${esc(tags)}</span>` : ""}</span></div>`;
+      const tags = [correct.has(o.id) ? T("correct answer") : "", picked.has(o.id) ? T("student chose this") : ""].filter(Boolean).join(" · ");
+      return `<div class="choice ${cls}" style="cursor:default;margin-bottom:.35rem;padding:.55rem .8rem;font-size:.9rem"><span class="mark ${q.type === "single" ? "round" : "sq"}" style="${picked.has(o.id) ? "background:var(--navy);border-color:var(--navy);box-shadow:inset 0 0 0 3px #fff" : ""}"></span><span dir="auto"><span data-no-i18n>${esc(o.text)}</span>${tags ? ` <span class="muted" style="font-size:.74rem">— ${esc(tags)}</span>` : ""}</span></div>`;
     }).join("");
   }
 
@@ -221,23 +216,23 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
       let body;
       if (q.type === "single" || q.type === "multi") body = optionLines(q, a);
       else if (q.type === "true_false") {
-        const given = a?.answer === true ? "True" : a?.answer === false ? "False" : "No answer";
-        body = `<div class="ans-box">Student answered: <strong>${given}</strong> · Correct answer: <strong>${q.correct ? "True" : "False"}</strong></div>`;
+        const given = T(a?.answer === true ? "True" : a?.answer === false ? "False" : "No answer");
+        body = `<div class="ans-box">Student answered: <strong>${given}</strong> · Correct answer: <strong>${T(q.correct ? "True" : "False")}</strong></div>`;
       } else {
         const kws = (q.correct?.keywords || []).map((g) => esc((g.words || []).join(" / "))).join(" · ");
-        body = `<div class="ans-box">${a?.answer ? esc(a.answer) : "<em>No answer</em>"}</div>` +
-          (kws ? `<p class="hint" style="margin-top:.4rem">Key ideas: ${kws}${q.correct?.min_words ? ` · min ${q.correct.min_words} words` : ""}</p>` : "");
+        body = `<div class="ans-box"${a?.answer ? ' data-no-i18n dir="auto"' : ""}>${a?.answer ? esc(a.answer) : "<em>No answer</em>"}</div>` +
+          (kws ? `<p class="hint" style="margin-top:.4rem" data-no-i18n>${T("Key ideas: {0}", kws)}${q.correct?.min_words ? ` · ${T("min {0} words", q.correct.min_words)}` : ""}</p>` : "");
       }
       const max = fmtN(q.points);
       const pts = a && a.points_awarded !== null ? fmtN(a.points_awarded) : "";
       return `<div class="q-card">
-        <div class="q-head"><span class="q-num">Question ${i + 1}</span><span class="badge">${esc(q.type.replace("_", "/"))}</span><span class="spacer"></span>
+        <div class="q-head"><span class="q-num">${T("Question {0}", i + 1)}</span><span class="badge">${T(TYPES[q.type])}</span><span class="spacer"></span>
           ${a ? (a.points_awarded === null ? '<span class="badge amber">Not graded</span>' : a.is_correct === true ? '<span class="badge green">Correct</span>' : a.is_correct === false ? '<span class="badge red">Incorrect</span>' : '<span class="badge amber">Partial</span>') : ""}
           ${a?.teacher_override ? '<span class="badge grey">Set by you</span>' : ""}</div>
-        ${q.passage ? `<details class="more inner"><summary>Reading text</summary><p style="white-space:pre-wrap">${esc(q.passage).replace(/__(.+?)__/g, "<u>$1</u>")}</p></details>` : ""}
-        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap;margin-bottom:.7rem">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>
+        ${q.passage ? `<details class="more inner"><summary>Reading text</summary><p data-no-i18n dir="auto" style="white-space:pre-wrap">${esc(q.passage).replace(/__(.+?)__/g, "<u>$1</u>")}</p></details>` : ""}
+        <div data-no-i18n dir="auto" style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap;margin-bottom:.7rem">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>
         ${body}
-        ${a?.feedback ? `<p class="hint" style="margin-top:.5rem">${esc(a.feedback)}</p>` : ""}
+        ${a?.feedback ? `<p class="hint" style="margin-top:.5rem" data-no-i18n dir="auto">${esc(a.feedback)}</p>` : ""}
         ${a ? `<div class="btn-row" style="margin-top:.8rem">
             <label class="field" style="flex-direction:row;align-items:center;gap:.4rem">Points
               <input type="number" class="inp pts-input" min="0" max="${max}" step="0.5" value="${pts}" placeholder="—" data-pts="${a.id}" /> / ${max}</label>
@@ -252,11 +247,11 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
           <button class="btn btn-sm" id="detail-back" type="button">← All students</button>
           <div class="btn-row"><button class="btn btn-sm btn-danger" id="detail-del" type="button">Delete this attempt</button></div>
         </div>
-        <h2 style="font-size:1.5rem">${esc(att.student_name)}</h2>
-        <p class="note">${att.student_phone ? "Phone: " + esc(att.student_phone) + " · " : ""}${att.student_email ? esc(att.student_email) + " · Google sign-in" : "Typed name (not verified)"} · submitted ${esc(fmtDate(att.submitted_at))}${took(att) ? " · took " + esc(took(att)) : ""}</p>
+        <h2 style="font-size:1.5rem" data-no-i18n dir="auto">${esc(att.student_name)}</h2>
+        <p class="note">${att.student_phone ? T("Phone: {0}", esc(att.student_phone)) + " · " : ""}${att.student_email ? esc(att.student_email) + " · " + T("Google sign-in") : T("Typed name (not verified)")} · ${T("submitted {0}", esc(fmtDate(att.submitted_at)))}${took(att) ? " · " + T("took {0}", esc(took(att))) : ""}</p>
         <div class="stat-row" style="margin:1rem 0 0">
           <div class="stat"><div class="n" id="d-score">${att.score === null ? "—" : fmtN(att.score) + " / " + fmtN(att.max_score)}</div><div class="l">Total score</div></div>
-          <div class="stat"><div class="n">${att.status === "graded" ? "Graded" : "Needs grading"}</div><div class="l">Status</div></div>
+          <div class="stat"><div class="n">${T(att.status === "graded" ? "Graded" : "Needs grading")}</div><div class="l">Status</div></div>
         </div>
       </div>${cards}`;
   }
@@ -283,12 +278,12 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     const att = attempts.find((a) => a.id === openId);
     if (!att) return;
     if (ev.target.id === "detail-del") {
-      if (!window.confirm(`Delete ${att.student_name}'s attempt? This cannot be undone.`)) return;
+      if (!window.confirm(T("Delete {0}'s attempt? This cannot be undone.", att.student_name))) return;
       try {
         await api("/api/admin/quiz-results", { method: "POST", body: { action: "delete_attempt", attemptId: att.id } });
         attempts = attempts.filter((a) => a.id !== att.id);
         closeDetail();
-        flash("Attempt deleted.", "ok");
+        flash(T("Attempt deleted."), "ok");
       } catch (e) { flash(e.message); }
       return;
     }
@@ -297,7 +292,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
       const aid = save.dataset.save;
       const pts = document.querySelector(`[data-pts="${aid}"]`).value;
       const fb = document.querySelector(`[data-fb="${aid}"]`).value;
-      if (pts === "") return flash("Enter the points to give for this answer.");
+      if (pts === "") return flash(T("Enter the points to give for this answer."));
       save.disabled = true;
       try {
         const r = await api("/api/admin/quiz-results", { method: "POST", body: { action: "override", answerId: aid, points: Number(pts), feedback: fb } });
@@ -310,7 +305,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
         ans.teacher_override = true;
         att.score = r.score; att.status = r.status;
         renderDetail(att);
-        flash("Score saved.", "ok");
+        flash(T("Score saved."), "ok");
       } catch (e) { flash(e.message); save.disabled = false; }
     }
   });
@@ -321,19 +316,22 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     try {
       const r = await api("/api/admin/quiz-results", { method: "POST", body: { action: "autograde", quizId: quiz.id } });
       await load();
-      flash(`Graded ${r.attempts_processed} attempt(s). Essays without key ideas still need a score from you.`, "ok");
+      flash(T("Graded {0} attempt(s). Essays without key ideas still need a score from you.", r.attempts_processed), "ok");
     } catch (e) { flash(e.message); }
     $("grade-btn").disabled = false;
   };
   $("copy-btn").onclick = async () => {
-    try { await navigator.clipboard.writeText(shareUrl()); flash("Link copied.", "ok"); }
-    catch { window.prompt("Copy this link:", shareUrl()); }
+    try { await navigator.clipboard.writeText(shareUrl()); flash(T("Link copied."), "ok"); }
+    catch { window.prompt(T("Copy this link:"), shareUrl()); }
+  };
+  $("share-btn").onclick = async () => {
+    if ((await share(quiz.title, shareUrl())) === "copied") flash(T("Link copied. Paste it in any app."), "ok");
   };
   $("csv-btn").onclick = async () => {
     $("csv-btn").disabled = true;
     try {
       const resp = await authedFetch("/api/admin/quiz-results?id=" + encodeURIComponent(quiz.id) + "&format=csv");
-      if (!resp.ok) throw new Error("Could not export (" + resp.status + ").");
+      if (!resp.ok) throw new Error(T("Could not export ({0}).", resp.status));
       const url = URL.createObjectURL(await resp.blob());
       const a = document.createElement("a");
       a.href = url;

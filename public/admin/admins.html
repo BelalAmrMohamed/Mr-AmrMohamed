@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="/admin/boot.js"></script>
+<script src="/admin/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Admins — Amr Mohamed Ahmed</title>
+<link rel="icon" href="../favicon.png" type="image/png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/quiz/quiz.css" />
+<link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+<div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
+
+<div id="app" hidden>
+  <script src="/admin/shell.js"></script>
+
+  <main>
+    <div class="page-head"><div><h1 class="page-title">Admins</h1><p class="page-sub">People who can sign in to this area</p></div></div>
+    <div id="msg"></div>
+
+    <form class="panel" id="add" hidden>
+      <div class="panel-head"><h2>Add an admin</h2></div>
+      <div class="add-form">
+        <label class="field">Email
+          <input type="email" class="inp" id="email" required maxlength="254" placeholder="name@gmail.com" />
+        </label>
+        <label class="field">Name (optional)
+          <input type="text" class="inp" id="label" maxlength="80" />
+        </label>
+        <button class="btn btn-primary" type="submit">Add admin</button>
+      </div>
+      <p class="note" style="margin-top:.75rem">They sign in with Google using this email. An admin can see all student results and edit tests.</p>
+    </form>
+
+    <div class="panel">
+      <table class="t cards" id="table" hidden>
+        <thead><tr><th>Admin</th><th>Role</th><th>Added</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty-note" id="empty">Loading…</p>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
+
+(async function () {
+  "use strict";
+  let ctx;
+  try { ctx = await initAdmin(); } catch (e) { return; }
+  const { api } = ctx;
+  const $ = (id) => document.getElementById(id);
+  const flash = (text, kind) => { $("msg").innerHTML = text ? `<div class="${kind === "ok" ? "ok-state" : "error-state"}">${esc(text)}</div>` : ""; };
+
+  async function load() {
+    try {
+      const d = await api("/api/admin/admins");
+      $("add").hidden = !d.canManage;
+      $("empty").hidden = true;
+      $("table").hidden = false;
+      $("rows").innerHTML = d.admins.map((a) => `
+        <tr>
+          <td data-label="Admin"><strong data-no-i18n>${esc(a.label || a.email)}</strong><div class="muted"><span data-no-i18n>${esc(a.email)}</span>${a.email === d.me ? " " + T("(you)") : ""}</div></td>
+          <td data-label="Role"><span class="badge ${a.is_owner ? "green" : "grey"}">${a.is_owner ? "Owner" : "Admin"}</span></td>
+          <td data-label="Added">${esc(fmtDate(a.added_at))}</td>
+          <td class="row-actions">${d.canManage && !a.is_owner && a.email !== d.me ? `<button class="btn btn-sm btn-danger" type="button" data-email="${esc(a.email)}">Remove</button>` : ""}</td>
+        </tr>`).join("");
+    } catch (e) { $("empty").hidden = true; flash(e.message); }
+  }
+
+  $("add").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const email = $("email").value.trim();
+    if (!window.confirm(T("Give {0} full access to tests and student results?", email))) return;
+    try {
+      await api("/api/admin/admins", { method: "POST", body: { email, label: $("label").value } });
+      $("add").reset();
+      flash(T("{0} can now sign in.", email), "ok");
+      await load();
+    } catch (e) { flash(e.message); }
+  });
+  $("rows").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-email]");
+    if (!b || !window.confirm(T("Remove {0}? They lose access immediately.", b.dataset.email))) return;
+    try {
+      await api("/api/admin/admins?email=" + encodeURIComponent(b.dataset.email), { method: "DELETE" });
+      flash(T("Admin removed."), "ok");
+      await load();
+    } catch (e) { flash(e.message); }
+  });
+  await load();
+})();
+</script>
+</body>
+</html>

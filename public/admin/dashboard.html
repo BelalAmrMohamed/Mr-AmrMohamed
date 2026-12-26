@@ -2,6 +2,8 @@
 <html lang="en">
 
 <head>
+  <script src="/admin/boot.js"></script>
+  <script src="/admin/i18n.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
@@ -527,46 +529,30 @@
   </div>
 
   <div id="app">
-    <nav class="anav" aria-label="Admin">
-      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
-      <a href="/admin/dashboard" aria-current="page"><span aria-hidden="true">🏠</span>Home</a>
-      <a href="/admin/quizzes"><span aria-hidden="true">📝</span>Tests</a>
-      <a href="/admin/students"><span aria-hidden="true">🎓</span>Students</a>
-      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
-      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
-    </nav>
+    <script src="/admin/shell.js"></script>
 
     <main>
-      <h1 class="page-title" id="greeting">Welcome</h1>
-      <p class="page-sub">What would you like to do?</p>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="greeting">Home</h1>
+          <p class="page-sub">Your tests and website at a glance</p>
+        </div>
+        <a class="btn btn-primary" href="/admin/quizzes?new=1">New test</a>
+      </div>
       <div id="error-slot"></div>
 
-      <div class="actions">
-        <a class="action primary" href="/admin/quizzes?new=1"><span aria-hidden="true">➕</span><b>Create a test</b><small>Write questions and get a link</small></a>
-        <a class="action" href="/admin/quizzes"><span aria-hidden="true">📊</span><b>See students' results</b><small id="todo-note">Open a test to read the answers</small></a>
-        <a class="action" href="/admin/quizzes"><span aria-hidden="true">🔗</span><b>Send a test to students</b><small>Copy its link into WhatsApp</small></a>
-      </div>
-
-      <h2 class="section-title">Your website today</h2>
-
-      <section class="hero-row">
-        <div class="hero-card hero-live">
-          <div class="hero-eyebrow">On your website right now</div>
-          <div class="hero-number" id="live-count">—</div>
-          <div class="hero-caption">Visitors active in the last minute</div>
-          <ul class="hero-mini-list" id="live-breakdown"></ul>
-        </div>
-        <div class="hero-card">
-          <div class="hero-eyebrow">Last 24 hours</div>
-          <div class="hero-number" id="views-24h">—</div>
-          <div class="hero-caption">Pages opened</div>
-        </div>
-        <div class="hero-card">
-          <div class="hero-eyebrow">Last 30 days</div>
-          <div class="hero-number" id="visitors-30d">—</div>
-          <div class="hero-caption" id="views-30d-caption">Different visitors</div>
-        </div>
+      <section class="stats">
+        <a class="card" href="/admin/quizzes"><span>Waiting to be graded</span><b id="pending-count">—</b><small>Open your tests</small></a>
+        <div class="card"><span>Online now</span><b id="live-count">—</b><small>Visitors in the last minute</small></div>
+        <div class="card"><span>Last 24 hours</span><b id="views-24h">—</b><small>Pages opened</small></div>
+        <div class="card"><span>Last 30 days</span><b id="visitors-30d">—</b><small id="views-30d-caption">Different visitors</small></div>
       </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Latest submissions</h2><a href="/admin/students">All students</a></div>
+        <div id="latest"><p class="empty-note">Loading…</p></div>
+      </section>
+      <ul id="live-breakdown" hidden></ul>
 
       <details class="more" id="more">
         <summary>Show detailed visitor statistics</summary>
@@ -662,17 +648,17 @@
       function timeAgo(iso) {
         var diff = Date.now() - new Date(iso).getTime();
         var s = Math.round(diff / 1000);
-        if (s < 60) return s + "s ago";
+        if (s < 60) return T("{0}s ago", s);
         var m = Math.round(s / 60);
-        if (m < 60) return m + "m ago";
+        if (m < 60) return T("{0}m ago", m);
         var h = Math.round(m / 60);
-        if (h < 24) return h + "h ago";
+        if (h < 24) return T("{0}h ago", h);
         var d = Math.round(h / 24);
-        return d + "d ago";
+        return T("{0}d ago", d);
       }
       function fmtClock(iso) {
         var d = new Date(iso);
-        return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        return d.toLocaleString(window.adminLocale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       }
       function flag(code) {
         if (!code || code.length !== 2) return "";
@@ -690,11 +676,18 @@
 
       async function authedFetch(path, opts) {
         var h = await authHeader();
-        if (!h) { window.location.replace("/admin/"); return null; }
+        if (!h) { window.location.replace("/admin?signin=1"); return null; }
         opts = opts || {};
         opts.headers = Object.assign({}, opts.headers || {}, h);
         return fetch(path, opts);
       }
+
+      document.addEventListener("admin:submissions", function (e) {
+        document.getElementById("pending-count").textContent = e.detail.pending;
+        document.getElementById("latest").innerHTML = e.detail.items.length
+          ? e.detail.items.slice(0, 6).map(e.detail.row).join("")
+          : '<p class="empty-note">When a student submits a test, it appears here.</p>';
+      });
 
       async function init() {
         var config;
@@ -705,39 +698,39 @@
           config = cfgData;
         } catch (e) {
           document.getElementById("gate").querySelector("p").textContent =
-            e.message || "Couldn't load configuration. Please refresh.";
+            T(e.message || "Couldn't load configuration. Please refresh.");
           return;
         }
         supabase = createClient(config.supabaseUrl, config.supabasePublishableKey);
 
         var sessionRes = await supabase.auth.getSession();
         var session = sessionRes && sessionRes.data && sessionRes.data.session;
-        if (!session) { window.location.replace("/admin/"); return; }
+        if (!session) { window.location.replace("/admin?signin=1"); return; }
 
         var meResp = await authedFetch("/api/admin/me");
-        if (!meResp || !meResp.ok) { window.location.replace("/admin/"); return; }
+        if (!meResp || !meResp.ok) { window.location.replace("/admin?signin=1"); return; }
         var me = await meResp.json();
 
         document.getElementById("gate").style.display = "none";
         var app = document.getElementById("app");
         app.classList.add("is-ready");
         document.getElementById("greeting").textContent =
-          "Welcome back, " + (me.admin.name || "Mr. Amr");
+          T("Welcome, {0}", me.admin.name || T("Mr. Amr"));
         start();
-        authedFetch("/api/admin/quizzes")
-          .then(function (r) { return r && r.ok ? r.json() : null; })
-          .then(function (d) {
-            if (!d) return;
-            var n = (d.quizzes || []).reduce(function (s, q) { return s + (q.pending_count || 0); }, 0);
-            if (n) document.getElementById("todo-note").textContent = n + " answer sheet(s) waiting for you to grade";
-          })
-          .catch(function () {});
+        window.adminShell.ready(me.admin, function (path, opts) {
+          opts = opts || {};
+          if (opts.body) opts = { method: opts.method, body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json" } };
+          return authedFetch(path, opts).then(function (r) {
+            if (!r || !r.ok) throw new Error("request failed");
+            return r.json();
+          });
+        });
       }
       init();
 
       document.getElementById("signout-btn").addEventListener("click", function () {
         (supabase ? supabase.auth.signOut() : Promise.resolve())
-          .finally(function () { window.location.replace("/admin/"); });
+          .finally(function () { window.location.replace("/admin?signin=1"); });
       });
 
       // ---------------- data loading ----------------
@@ -753,7 +746,7 @@
         authedFetch("/api/admin/stats")
           .then(function (r) {
             if (!r) return null;
-            if (r.status === 401 || r.status === 403) { window.location.replace("/admin/"); return null; }
+            if (r.status === 401 || r.status === 403) { window.location.replace("/admin?signin=1"); return null; }
             if (!r.ok) throw new Error("Failed to load stats (" + r.status + ")");
             return r.json();
           })
@@ -764,7 +757,7 @@
           })
           .catch(function (err) {
             document.getElementById("error-slot").innerHTML =
-              '<div class="error-state">Couldn\u2019t refresh the dashboard: ' + escapeHtml(err.message) + '. Retrying automatically…</div>';
+              '<div class="error-state">' + T("Couldn\u2019t refresh the dashboard: {0}. Retrying automatically…", escapeHtml(err.message)) + '</div>';
           });
       }
 
@@ -774,7 +767,7 @@
         document.getElementById("views-24h").textContent = data.totals.views24h;
         document.getElementById("visitors-30d").textContent = data.totals.uniqueVisitors30d;
         document.getElementById("views-30d-caption").textContent =
-          "Different visitors (" + data.totals.views30d + " pages opened)";
+          T("Different visitors ({0} pages opened)", data.totals.views30d);
 
         renderLiveBreakdown(data.live.visitors);
         renderChart(data.dailySeries);
@@ -787,7 +780,7 @@
         renderFeed(data.recentFeed);
 
         document.getElementById("updated-note").textContent =
-          "Last updated " + fmtClock(data.generatedAt) + " · refreshes automatically every 15s";
+          T("Last updated {0} · refreshes automatically every 15s", fmtClock(data.generatedAt));
       }
 
       function renderLiveBreakdown(visitors) {
@@ -817,7 +810,7 @@
           if (kind === "country") label = (flag(label) ? flag(label) + ' ' : '') + label;
           var pct = max ? Math.max(4, Math.round((i.count / max) * 100)) : 0;
           return '<div class="bar-row">' +
-            '<span class="bar-label" title="' + escapeHtml(i.label) + '">' + escapeHtml(label) + '</span>' +
+            '<span class="bar-label"' + (kind === "device" ? '' : ' data-no-i18n') + ' title="' + escapeHtml(i.label) + '">' + escapeHtml(label) + '</span>' +
             '<span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span>' +
             '<span class="bar-count">' + i.count + '</span>' +
             '</div>';
@@ -860,7 +853,7 @@
             '<td data-label="Page">' + escapeHtml(r.path) + '</td>' +
             '<td data-label="From" class="muted">' + (r.referrer ? escapeHtml(safeHost(r.referrer)) : 'Direct') + '</td>' +
             '<td data-label="Location" class="muted">' + (flag(r.country) ? flag(r.country) + ' ' : '') + escapeHtml(loc) + '</td>' +
-            '<td data-label="Device" class="muted">' + escapeHtml(r.deviceType || '') + (r.browser ? ' · ' + escapeHtml(r.browser) : '') + '</td>' +
+            '<td data-label="Device" class="muted">' + escapeHtml(T(r.deviceType || '')) + (r.browser ? ' · ' + escapeHtml(r.browser) : '') + '</td>' +
             '</tr>';
         }).join('');
       }
@@ -948,7 +941,7 @@
           var px = (cx / W) * rect.width;
           var py = (cy / H) * rect.height;
           var dateLabel = new Date(d.date + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
-          tooltip.innerHTML = dateLabel + "<br>" + d.views + " views · " + d.visitors + " visitors";
+          tooltip.innerHTML = dateLabel + "<br>" + T("{0} views · {1} visitors", d.views, d.visitors);
           tooltip.style.left = px + "px";
           tooltip.style.top = py + "px";
           tooltip.style.opacity = "1";
