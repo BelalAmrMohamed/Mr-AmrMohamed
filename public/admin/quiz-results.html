@@ -10,25 +10,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/quiz/quiz.css" />
+<link rel="stylesheet" href="/admin/admin.css" />
 </head>
 <body>
 <div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
 
 <div id="app" hidden>
-  <div class="topbar">
-    <div class="topbar-left">
-      <span class="brand-mark">AM</span>
-      <div>
-        <div class="topbar-title">Quiz results</div>
-        <div class="topbar-sub">Amr Mohamed Ahmed — Admin</div>
-      </div>
-    </div>
-    <div class="topbar-right">
-      <a class="link-btn" href="/admin/quizzes">All quizzes</a>
-      <a class="link-btn" href="/admin/dashboard">Dashboard</a>
-      <button class="link-btn" id="signout-btn" type="button">Sign out</button>
-    </div>
-  </div>
+  <nav class="anav" aria-label="Admin">
+      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
+      <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
+      <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
+      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
+    </nav>
 
   <main class="wide">
     <div id="msg"></div>
@@ -42,8 +36,8 @@
         </div>
         <div class="btn-row">
           <button class="btn btn-gold" id="grade-btn" type="button" hidden>Auto-grade pending</button>
-          <button class="btn" id="csv-btn" type="button">Export CSV</button>
-          <a class="btn" id="edit-link" href="#">Edit quiz</a>
+          <button class="btn" id="csv-btn" type="button">Download for Excel</button>
+          <a class="btn" id="edit-link" href="#">Edit test</a>
           <button class="btn" id="copy-btn" type="button">Copy student link</button>
         </div>
       </div>
@@ -58,11 +52,11 @@
 
         <div id="tab-students" class="panel">
           <div class="panel-head">
-            <h2>Every attempt</h2>
+            <h2>Tap a student to see their answers</h2>
             <input type="text" class="inp" id="search" placeholder="Search name or email" style="max-width:16rem" />
           </div>
           <div class="table-wrap">
-            <table class="t" id="att-table" hidden>
+            <table class="t cards" id="att-table" hidden>
               <thead><tr><th>Student</th><th>Submitted</th><th>Time</th><th>Score</th><th>Status</th></tr></thead>
               <tbody id="att-rows"></tbody>
             </table>
@@ -158,11 +152,11 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
     $("att-empty").textContent = attempts.length ? "No attempts match your search." : "No one has taken this quiz yet.";
     $("att-rows").innerHTML = rows.map((a) => `
       <tr class="clickable" data-id="${a.id}" tabindex="0">
-        <td><strong>${esc(a.student_name)}</strong>${a.student_email ? `<div class="muted" style="font-size:.75rem">${esc(a.student_email)}</div>` : '<div class="muted" style="font-size:.75rem">typed name</div>'}</td>
-        <td>${esc(fmtDate(a.submitted_at))}</td>
-        <td>${esc(took(a))}</td>
-        <td>${a.level ? `<span class="badge green">${esc(a.level)}</span> ` : ""}${scoreCell(a)}</td>
-        <td>${statusBadge(a)}</td>
+        <td data-label="Student"><strong>${esc(a.student_name)}</strong>${a.student_email ? `<div class="muted" style="font-size:.75rem">${esc(a.student_email)}</div>` : '<div class="muted" style="font-size:.75rem">typed name</div>'}</td>
+        <td data-label="Submitted">${esc(fmtDate(a.submitted_at))}</td>
+        <td data-label="Time taken">${esc(took(a))}</td>
+        <td data-label="Score">${a.level ? `<span class="badge green">${esc(a.level)}</span> ` : ""}${scoreCell(a)}</td>
+        <td data-label="Status">${statusBadge(a)}</td>
       </tr>`).join("");
   }
   $("search").addEventListener("input", renderStudents);
@@ -194,7 +188,7 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
       return `<div class="review-item">
         <div class="q-meta"><strong>Question ${i + 1} · ${esc(q.type.replace("_", "/"))}</strong>
           <span>${avg === null ? "Not graded yet" : `Average ${Math.round(avg * 100)}% of ${fmtN(max)} pt`} · ${ans.length} answer${ans.length === 1 ? "" : "s"}</span></div>
-        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap">${esc(q.prompt)}</div>${extra}</div>`;
+        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>${extra}</div>`;
     }).join("") || '<p class="empty-note">No questions.</p>';
   }
 
@@ -237,7 +231,8 @@ import { initAdmin, escapeHtml as esc, fmtDate } from "/admin/quiz-admin.js";
         <div class="q-head"><span class="q-num">Question ${i + 1}</span><span class="badge">${esc(q.type.replace("_", "/"))}</span><span class="spacer"></span>
           ${a ? (a.points_awarded === null ? '<span class="badge amber">Not graded</span>' : a.is_correct === true ? '<span class="badge green">Correct</span>' : a.is_correct === false ? '<span class="badge red">Incorrect</span>' : '<span class="badge amber">Partial</span>') : ""}
           ${a?.teacher_override ? '<span class="badge grey">Set by you</span>' : ""}</div>
-        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap;margin-bottom:.7rem">${esc(q.prompt)}</div>
+        ${q.passage ? `<details class="more inner"><summary>Reading text</summary><p style="white-space:pre-wrap">${esc(q.passage).replace(/__(.+?)__/g, "<u>$1</u>")}</p></details>` : ""}
+        <div style="font-weight:600;color:var(--dark-navy);white-space:pre-wrap;margin-bottom:.7rem">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>
         ${body}
         ${a?.feedback ? `<p class="hint" style="margin-top:.5rem">${esc(a.feedback)}</p>` : ""}
         ${a ? `<div class="btn-row" style="margin-top:.8rem">

@@ -516,6 +516,7 @@
       margin-bottom: 1.25rem;
     }
   </style>
+<link rel="stylesheet" href="/admin/admin.css" />
 </head>
 
 <body>
@@ -526,28 +527,30 @@
   </div>
 
   <div id="app">
-    <div class="topbar">
-      <div class="topbar-left">
-        <span class="brand-mark">AM</span>
-        <div>
-          <div class="topbar-title" id="greeting">Dashboard</div>
-          <div class="topbar-sub">Amr Mohamed Ahmed — Admin</div>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <span class="live-pill"><span class="live-dot" aria-hidden="true"></span><span id="live-pill-text">— live
-            now</span></span>
-        <a class="signout-btn" href="/admin/quizzes" style="display:inline-block">Quizzes</a>
-        <button class="signout-btn" id="signout-btn" type="button">Sign out</button>
-      </div>
-    </div>
+    <nav class="anav" aria-label="Admin">
+      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
+      <a href="/admin/dashboard" aria-current="page"><span aria-hidden="true">🏠</span>Home</a>
+      <a href="/admin/quizzes"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
+      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
+    </nav>
 
     <main>
+      <h1 class="page-title" id="greeting">Welcome</h1>
+      <p class="page-sub">What would you like to do?</p>
       <div id="error-slot"></div>
+
+      <div class="actions">
+        <a class="action primary" href="/admin/quizzes?new=1"><span aria-hidden="true">➕</span><b>Create a test</b><small>Write questions and get a link</small></a>
+        <a class="action" href="/admin/quizzes"><span aria-hidden="true">📊</span><b>See students' results</b><small id="todo-note">Open a test to read the answers</small></a>
+        <a class="action" href="/admin/quizzes"><span aria-hidden="true">🔗</span><b>Send a test to students</b><small>Copy its link into WhatsApp</small></a>
+      </div>
+
+      <h2 class="section-title">Your website today</h2>
 
       <section class="hero-row">
         <div class="hero-card hero-live">
-          <div class="hero-eyebrow">Live on the site right now</div>
+          <div class="hero-eyebrow">On your website right now</div>
           <div class="hero-number" id="live-count">—</div>
           <div class="hero-caption">Visitors active in the last minute</div>
           <ul class="hero-mini-list" id="live-breakdown"></ul>
@@ -555,19 +558,21 @@
         <div class="hero-card">
           <div class="hero-eyebrow">Last 24 hours</div>
           <div class="hero-number" id="views-24h">—</div>
-          <div class="hero-caption">Page views</div>
+          <div class="hero-caption">Pages opened</div>
         </div>
         <div class="hero-card">
           <div class="hero-eyebrow">Last 30 days</div>
           <div class="hero-number" id="visitors-30d">—</div>
-          <div class="hero-caption" id="views-30d-caption">Unique visitors</div>
+          <div class="hero-caption" id="views-30d-caption">Different visitors</div>
         </div>
       </section>
 
+      <details class="more" id="more">
+        <summary>Show detailed visitor statistics</summary>
       <section class="panel">
         <div class="panel-head">
-          <h2>Traffic, last 30 days</h2>
-          <span class="panel-note">Views and unique visitors per day</span>
+          <h2>Visits in the last 30 days</h2>
+          <span class="panel-note">Touch or point at the chart to see one day</span>
         </div>
         <div class="chart-wrap" id="chart-wrap">
           <svg id="chart-svg" viewBox="0 0 700 200" preserveAspectRatio="none"></svg>
@@ -617,7 +622,7 @@
           <span class="panel-note">Last 25 page views, newest first</span>
         </div>
         <div class="feed-scroll">
-          <table class="feed-table" id="feed-table">
+          <table class="feed-table cards" id="feed-table">
             <thead>
               <tr>
                 <th>Time</th>
@@ -631,6 +636,8 @@
           </table>
         </div>
       </section>
+
+      </details>
 
       <footer class="foot-note" id="updated-note"></footer>
     </main>
@@ -716,6 +723,14 @@
         document.getElementById("greeting").textContent =
           "Welcome back, " + (me.admin.name || "Mr. Amr");
         start();
+        authedFetch("/api/admin/quizzes")
+          .then(function (r) { return r && r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return;
+            var n = (d.quizzes || []).reduce(function (s, q) { return s + (q.pending_count || 0); }, 0);
+            if (n) document.getElementById("todo-note").textContent = n + " answer sheet(s) waiting for you to grade";
+          })
+          .catch(function () {});
       }
       init();
 
@@ -754,12 +769,11 @@
 
       // ---------------- rendering ----------------
       function render(data) {
-        document.getElementById("live-pill-text").textContent = data.live.count + " live now";
         document.getElementById("live-count").textContent = data.live.count;
         document.getElementById("views-24h").textContent = data.totals.views24h;
         document.getElementById("visitors-30d").textContent = data.totals.uniqueVisitors30d;
         document.getElementById("views-30d-caption").textContent =
-          "Unique visitors (" + data.totals.views30d + " views)";
+          "Different visitors (" + data.totals.views30d + " pages opened)";
 
         renderLiveBreakdown(data.live.visitors);
         renderChart(data.dailySeries);
@@ -841,11 +855,11 @@
         body.innerHTML = rows.map(function (r) {
           var loc = [r.city, r.country].filter(Boolean).join(', ') || '—';
           return '<tr>' +
-            '<td class="muted" title="' + escapeHtml(fmtClock(r.time)) + '">' + escapeHtml(timeAgo(r.time)) + '</td>' +
-            '<td>' + escapeHtml(r.path) + '</td>' +
-            '<td class="muted">' + (r.referrer ? escapeHtml(safeHost(r.referrer)) : 'Direct') + '</td>' +
-            '<td class="muted">' + (flag(r.country) ? flag(r.country) + ' ' : '') + escapeHtml(loc) + '</td>' +
-            '<td class="muted">' + escapeHtml(r.deviceType || '') + (r.browser ? ' · ' + escapeHtml(r.browser) : '') + '</td>' +
+            '<td data-label="Time" class="muted" title="' + escapeHtml(fmtClock(r.time)) + '">' + escapeHtml(timeAgo(r.time)) + '</td>' +
+            '<td data-label="Page">' + escapeHtml(r.path) + '</td>' +
+            '<td data-label="From" class="muted">' + (r.referrer ? escapeHtml(safeHost(r.referrer)) : 'Direct') + '</td>' +
+            '<td data-label="Location" class="muted">' + (flag(r.country) ? flag(r.country) + ' ' : '') + escapeHtml(loc) + '</td>' +
+            '<td data-label="Device" class="muted">' + escapeHtml(r.deviceType || '') + (r.browser ? ' · ' + escapeHtml(r.browser) : '') + '</td>' +
             '</tr>';
         }).join('');
       }
@@ -923,6 +937,7 @@
           hit.setAttribute("fill", "transparent");
           hit.style.cursor = "pointer";
           hit.addEventListener("mouseenter", function () { dot.style.opacity = "1"; showTip(d, cx, cy); });
+          hit.addEventListener("click", function () { dot.style.opacity = "1"; showTip(d, cx, cy); });
           hit.addEventListener("mouseleave", function () { dot.style.opacity = "0"; hideTip(); });
           svg.appendChild(hit);
         });

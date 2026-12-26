@@ -34,6 +34,7 @@ export default function Nav() {
               className="mt-2 grid gap-1 rounded-3xl border border-fg/10 bg-bg/90 p-3 backdrop-blur-xl md:hidden">
               {nav.map(([l, h]) => <a key={h} href={h} onClick={() => setOpen(false)} className="rounded-2xl px-4 py-3 text-lg hover:bg-fg/5">{l}</a>)}
               <a href={wa()} target="_blank" rel="noopener noreferrer" className="btn btn-gold mt-2 justify-center">Book a call</a>
+              <a href="/admin" rel="nofollow" className="rounded-2xl px-4 py-3 text-center text-sm text-muted hover:bg-fg/5">Teacher sign in</a>
             </motion.nav>
           )}
         </AnimatePresence>

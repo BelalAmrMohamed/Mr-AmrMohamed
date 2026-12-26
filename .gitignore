@@ -38,3 +38,5 @@ yarn-error.log*
 
 # The whole platform in one file
 mr-amr.zip
+
+docs/secrets/

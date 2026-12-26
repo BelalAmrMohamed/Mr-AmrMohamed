@@ -188,7 +188,11 @@
 
   // ---------- running the quiz ----------
   const answers = {};          // questionId -> value
-  const attemptId = crypto.randomUUID();
+  // Progress survives an accidental refresh or a phone closing the tab's memory.
+  const saveKey = "quiz-progress-" + code;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(saveKey)); } catch { /* storage unavailable */ }
+  const attemptId = saved?.attemptId || crypto.randomUUID();
   let startedAt = null;
   let index = 0;
   let submitting = false;
@@ -203,23 +207,34 @@
     return a !== undefined && a !== null;
   };
 
+  function save() {
+    if (!startedAt || finished) return;
+    try {
+      sessionStorage.setItem(saveKey, JSON.stringify({ attemptId, startedAt, index, answers, name: $("name").value, phone: $("phone").value }));
+    } catch { /* storage unavailable */ }
+  }
+
   $("begin-btn").addEventListener("click", () => {
     $("msg").innerHTML = "";
     const typed = $("name").value.trim();
     if (!typed && !session) { $("msg").innerHTML = '<div class="error-state">Please type your name first.</div>'; $("name").focus(); return; }
     if (quiz.placement && $("phone").value.replace(/\D/g, "").length < 8) { $("msg").innerHTML = '<div class="error-state">Please type your phone number.</div>'; $("phone").focus(); return; }
     startedAt = new Date().toISOString();
+    run();
+  });
+
+  function run() {
     $("start").hidden = true;
     $("run").hidden = false;
     $("all-link").hidden = true;
     if (quiz.time_limit_minutes) {
-      deadline = Date.now() + quiz.time_limit_minutes * 60000;
+      deadline = Date.parse(startedAt) + quiz.time_limit_minutes * 60000;
       $("timer").hidden = false;
       tick = setInterval(updateTimer, 500);
       updateTimer();
     }
     renderQuestion();
-  });
+  }
 
   function fmt(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
@@ -275,6 +290,7 @@
   }
 
   function refreshUnanswered() {
+    save();
     const left = questions.filter((x) => !hasAnswer(x)).length;
     $("unanswered").textContent = index === questions.length - 1 && left ? `${left} unanswered` : "";
   }
@@ -326,6 +342,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Could not submit. Please try again.");
       finished = true;
+      try { sessionStorage.removeItem(saveKey); } catch { /* storage unavailable */ }
       showDone(d, auto);
     } catch (e) {
       submitting = false;
@@ -335,6 +352,15 @@
       $("msg").innerHTML = `<div class="error-state">${esc(e.message)} Your answers are still here — press Submit again.</div>`;
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  }
+
+  if (saved?.startedAt) {
+    Object.assign(answers, saved.answers);
+    startedAt = saved.startedAt;
+    index = Math.min(Math.max(0, saved.index | 0), questions.length - 1);
+    $("name").value = saved.name || "";
+    $("phone").value = saved.phone || "";
+    run();
   }
 
   function showAnswer(q, v) {
@@ -377,7 +403,8 @@
         if (q.type !== "essay" && r.is_correct !== true) correct = `<div class="ans"><strong>Correct answer:</strong> ${showAnswer(q, r.correctAnswer)}</div>`;
         return `<div class="review-item">
           <div class="q-meta"><strong>Question ${i + 1}</strong><span>${badge} ${r.points ?? 0} / ${q.points}</span></div>
-          <div style="font-weight:600;color:var(--dark-navy)">${esc(q.prompt)}</div>
+          ${q.passage ? `<details class="ans"><summary>Show the reading text</summary><div style="white-space:pre-wrap;margin-top:.4rem">${esc(q.passage).replace(/__(.+?)__/g, "<u>$1</u>")}</div></details>` : ""}
+          <div style="font-weight:600;color:var(--dark-navy)">${esc(q.prompt).replace(/__(.+?)__/g, "<u>$1</u>")}</div>
           <div class="ans"><strong>Your answer:</strong> ${showAnswer(q, r.yourAnswer)}</div>
           ${correct}
           ${r.feedback ? `<div class="ans muted">${esc(r.feedback)}</div>` : ""}

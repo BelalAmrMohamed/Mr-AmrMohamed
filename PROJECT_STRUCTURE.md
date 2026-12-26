@@ -73,7 +73,7 @@ Mr. Amr Mohamed/
 │   ├── layout.jsx
 │   └── page.jsx
 │
-├── components/ [30.69 KB, 628 LOC]
+├── components/ [30.95 KB, 629 LOC]
 │   ├── About.jsx
 │   ├── AboutFlat.jsx
 │   ├── AboutPan.jsx
@@ -95,7 +95,7 @@ Mr. Amr Mohamed/
 ├── data/ [3.08 KB, 33 LOC]
 │   └── content.js
 │
-├── docs/ [39.38 KB, 952 LOC]
+├── docs/ [39.52 KB, 949 LOC]
 │   ├── animated-ui-components/ [23.29 KB, 607 LOC]
 │   │   └── sign-in-page-template.html
 │   │
@@ -107,15 +107,16 @@ Mr. Amr Mohamed/
 ├── lib/ [1.79 KB, 35 LOC]
 │   └── vercel-adapter.js
 │
-├── public/ [1.33 MB, 6814 LOC]
-│   ├── admin/ [101.18 KB, 2531 LOC]
+├── public/ [1.34 MB, 6921 LOC]
+│   ├── admin/ [107.73 KB, 2607 LOC]
+│   │   ├── admin.css
 │   │   ├── dashboard.html
 │   │   ├── index.html
 │   │   ├── quiz-admin.js
 │   │   ├── quiz-results.html
 │   │   └── quizzes.html
 │   │
-│   ├── ai/ [93.16 KB, 2875 LOC]
+│   ├── ai/ [93.39 KB, 2879 LOC]
 │   │   ├── api.js
 │   │   ├── app.js
 │   │   ├── chat.css
@@ -132,7 +133,7 @@ Mr. Amr Mohamed/
 │   │   ├── analytics.js
 │   │   └── main.js
 │   │
-│   ├── quiz/ [33.2 KB, 605 LOC]
+│   ├── quiz/ [34.39 KB, 632 LOC]
 │   │   ├── index.html
 │   │   ├── quiz.css
 │   │   └── take.html
@@ -182,14 +183,15 @@ Mr. Amr Mohamed/
 │   ├── public-config.js
 │   └── track.js
 │
-└── supabase/ [44.61 KB, 755 LOC]
-    ├── migrations/ [29 KB, 340 LOC]
+└── supabase/ [78.65 KB, 887 LOC]
+    ├── migrations/ [63.03 KB, 472 LOC]
     │   ├── 20261009000000_admin_analytics.sql
     │   ├── 20261009103000_admin_analytics_auth_update.sql
     │   ├── 20261009150000_grant_service_role.sql
     │   ├── 20261025000000_quizzes.sql
     │   ├── 20261211000000_placement_test.sql
-    │   └── 20261212000000_mcp_tokens.sql
+    │   ├── 20261212000000_mcp_tokens.sql
+    │   └── 20261226000000_practice_tests.sql
     │
     └── config.toml
 ```
@@ -200,13 +202,13 @@ Mr. Amr Mohamed/
 
 | Directory | Lines of Code |
 |-----------|---------------|
-| `public` | 6814 |
+| `public` | 6921 |
 | `server` | 2213 |
-| `docs` | 952 |
+| `docs` | 949 |
 | `scripts` | 915 |
-| `supabase` | 755 |
-| `components` | 628 |
-| `(root)` | 354 |
+| `supabase` | 887 |
+| `components` | 629 |
+| `(root)` | 356 |
 | `app` | 229 |
 | `lib` | 35 |
 | `data` | 33 |
@@ -216,32 +218,32 @@ Mr. Amr Mohamed/
 | File | Lines of Code |
 |------|---------------|
 | `public/ai/chat.css` | 1385 |
-| `public/admin/dashboard.html` | 946 |
+| `public/admin/dashboard.html` | 961 |
 | `public/ai/app.js` | 874 |
 | `docs/animated-ui-components/sign-in-page-template.html` | 607 |
-| `public/admin/quizzes.html` | 577 |
+| `public/admin/quizzes.html` | 586 |
 | `public/admin/index.html` | 570 |
 | `public/ai/tools.js` | 440 |
+| `public/quiz/take.html` | 421 |
 | `supabase/config.toml` | 415 |
-| `public/quiz/take.html` | 394 |
-| `public/admin/quiz-results.html` | 361 |
+| `public/admin/quiz-results.html` | 356 |
 
 ### Code Files
 
 | Extension | Files | Lines of Code | Size |
 |-----------|-------|---------------|------------|
-| .js | 52 | 5204 | 198.56 KB |
-| .jsx | 19 | 688 | 33.56 KB |
-| .html | 8 | 3514 | 143.22 KB |
-| .md | 6 | 610 | 25.44 KB |
-| .sql | 6 | 340 | 29 KB |
+| .js | 52 | 5208 | 198.79 KB |
+| .jsx | 19 | 689 | 33.82 KB |
+| .html | 8 | 3560 | 147.08 KB |
+| .sql | 7 | 472 | 63.03 KB |
+| .md | 6 | 609 | 25.38 KB |
 | .json | 5 | 151 | 69.67 KB |
-| .css | 3 | 1572 | 45.86 KB |
+| .css | 4 | 1629 | 49.75 KB |
 | .mjs | 2 | 416 | 20.74 KB |
 | .txt | 1 | 4 | 81 B |
-| .xml | 1 | 14 | 430 B |
+| .xml | 1 | 14 | 429 B |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **104** | **12928** | **582.18 KB** |
+| **Total** | **106** | **13167** | **624.38 KB** |
 
 ### Binary / Media Files (Physical Size)
 
@@ -253,5 +255,5 @@ Mr. Amr Mohamed/
 | .ico | 1 | 36.92 KB |
 | **Total** | **6** | **1.08 MB** |
 
-**Grand Total Files:** 110  
-**Total Repository Size:** 1.65 MB
+**Grand Total Files:** 112  
+**Total Repository Size:** 1.69 MB

@@ -65,3 +65,8 @@ No new environment variables or npm packages.
 ```bash
 npm run test:quiz     # grader unit tests + API tests against an in-memory fake of Supabase
 ```
+
+## Ready-made practice tests
+
+`supabase/migrations/20261226000000_practice_tests.sql` adds three open, listed tests (`beginner`, `intermediate`, `ielts1`).
+Apply it once with `supabase db push`, or paste it into the Supabase SQL editor. Edit them afterwards in `/admin/quizzes`.

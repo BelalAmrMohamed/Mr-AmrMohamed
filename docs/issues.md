@@ -1,27 +1,19 @@
-## Platform Improvement
+# Project Issues and Follow-up Work
 
-## Exams
-I would like to add a placement test for students, where they can access the website, complete the test, and the results are sent to me from each student.
+## What is this file
+`docs/issues.md` is were I draft my notes/ideas on updated that I'm currently doing, or things I found while testing the pages. These are mostly either fixes or new features ideas. These are drafts that changes constantly, not actual plans that are ready to be implemented. 
 
-The result should specify the student's proficiency level:
-* A1 or A2
-* B1 or B2
-* C1 or C2 (with C1 representing the advanced level)
+Issues in here have to be studies and tested well, then turned into a plan, before actually implementing it.
 
-The test must be progressive in difficulty, covering:
+## Patches
 
-1. Beginner/Weak-level students
-2. Intermediate-level students
-3. Advanced-level students
-4. Highly advanced (proficient) students
-This will allow for an accurate assessment of each student's level.
-
-Regarding the structure of the test:
-* All questions must be in a multiple-choice (MCQ) format; even if the test includes reading passages, the accompanying questions must also be multiple-choice.
-* The test should assess:
-(a) Grammar and vocabulary
-(b) Critical thinking
-(c) Inferencing and reference skills (e.g., identifying what a specific underlined pronoun or word refers to, or drawing conclusions based on the text).
+## New Features
+* Add a link to the admin page to the main page.
+* Redesign the admin page's interface to make it easier for beginners. It's used on desktops mainly, but also on phones very often.
+* I want to add 3 real test for students, make them listed and open:
+    * For beginners (primary and middle school level).
+    * For intermediate (Second School).
+    * For advanced (People training for the IELTS Exam)
 
 ## AI Chat
 - The stop AI button doesn't work; if I click it, the AI doesn't stop, it keeps generating the response and consuming credits.

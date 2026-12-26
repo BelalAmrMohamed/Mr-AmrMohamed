@@ -4,30 +4,25 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
-<title>Quizzes — Amr Mohamed Ahmed</title>
+<title>Tests — Amr Mohamed Ahmed</title>
 <link rel="icon" href="../favicon.png" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/quiz/quiz.css" />
+<link rel="stylesheet" href="/admin/admin.css" />
 </head>
 <body>
 <div id="gate"><div class="spinner" aria-hidden="true"></div><p>Checking your session…</p></div>
 
 <div id="app" hidden>
-  <div class="topbar">
-    <div class="topbar-left">
-      <span class="brand-mark">AM</span>
-      <div>
-        <div class="topbar-title">Quizzes</div>
-        <div class="topbar-sub">Amr Mohamed Ahmed — Admin</div>
-      </div>
-    </div>
-    <div class="topbar-right">
-      <a class="link-btn" href="/admin/dashboard">Dashboard</a>
-      <button class="link-btn" id="signout-btn" type="button">Sign out</button>
-    </div>
-  </div>
+  <nav class="anav" aria-label="Admin">
+      <div class="anav-brand"><span class="brand-mark">AM</span>Teacher area</div>
+      <a href="/admin/dashboard"><span aria-hidden="true">🏠</span>Home</a>
+      <a href="/admin/quizzes" aria-current="page"><span aria-hidden="true">📝</span>Tests</a>
+      <a href="/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span>Website</a>
+      <button id="signout-btn" type="button"><span aria-hidden="true">🚪</span>Sign out</button>
+    </nav>
 
   <main>
     <div id="msg"></div>
@@ -36,48 +31,65 @@
     <section id="list-view">
       <div class="panel">
         <div class="panel-head">
-          <h2>Your quizzes</h2>
-          <button class="btn btn-gold" id="new-btn" type="button">+ New quiz</button>
+          <h1 class="page-title">Your tests</h1>
+          <button class="btn btn-gold btn-big" id="new-btn" type="button">+ Create a new test</button>
         </div>
         <div class="table-wrap">
-          <table class="t" id="quiz-table" hidden>
-            <thead><tr><th>Quiz</th><th>Status</th><th>Questions</th><th>Attempts</th><th></th></tr></thead>
+          <table class="t cards" id="quiz-table" hidden>
+            <thead><tr><th>Test</th><th>Status</th><th>Questions</th><th>Answers received</th><th></th></tr></thead>
             <tbody id="quiz-rows"></tbody>
           </table>
         </div>
-        <p class="empty-note" id="list-empty" hidden>No quizzes yet. Press “New quiz” to create your first one.</p>
+        <p class="empty-note" id="list-empty" hidden>No tests yet. Press “Create a new test” to make your first one.</p>
         <p class="empty-note" id="list-loading">Loading…</p>
       </div>
-      <p class="note">Students open a quiz through its link. A quiz marked “listed” also appears on the public quizzes page (/quiz).</p>
+      <div class="panel help">
+        <b>How it works</b>
+        <ol><li>Create a test and add your questions.</li><li>Turn on “Open for students” and save.</li><li>Press “Copy link” and send it to your students.</li><li>Press “Results” to read their answers.</li></ol>
+      </div>
+      <details class="more">
+        <summary>Advanced: connect Claude</summary>
       <div class="panel">
         <div class="panel-head"><h2>Claude connector</h2>
           <div class="btn-row"><button class="btn btn-sm" id="mcp-new" type="button">New token</button><button class="btn btn-sm btn-danger" id="mcp-revoke" type="button">Revoke</button></div></div>
         <p class="note" id="mcp-out" style="word-break:break-all">Lets Claude create, edit and publish tests. A new token replaces the old one.</p>
       </div>
+      </details>
     </section>
 
     <!-- ================= EDITOR VIEW ================= -->
     <section id="edit-view" hidden>
       <div class="panel">
         <div class="panel-head">
-          <h2 id="edit-title">New quiz</h2>
-          <button class="btn btn-sm" id="back-btn" type="button">← All quizzes</button>
+          <h2 id="edit-title">New test</h2>
+          <button class="btn btn-sm" id="back-btn" type="button">← All tests</button>
         </div>
 
         <div id="share-slot"></div>
+        <h3 class="step"><i>1</i> Name your test</h3>
 
         <div class="grid-2">
           <label class="field">Title
             <input type="text" id="f-title" maxlength="200" placeholder="e.g. Unit 3 — Past Tenses" />
-          </label>
-          <label class="field">Time limit (minutes, optional)
-            <input type="number" id="f-time" min="1" max="600" placeholder="No limit" />
           </label>
         </div>
         <label class="field" style="margin-top:.9rem">Instructions for students (optional)
           <textarea id="f-desc" maxlength="2000" placeholder="Shown before the quiz starts"></textarea>
         </label>
 
+        <h3 class="step"><i>2</i> Choose who sees it</h3>
+        <div style="display:grid;gap:.8rem">
+          <label class="check"><input type="checkbox" id="f-published" />
+            <span>Open for students<small>Anyone with the link can take it. Leave off while you are still writing.</small></span></label>
+          <label class="check"><input type="checkbox" id="f-listed" />
+            <span>Show it on the public tests page<small>Otherwise only people you send the link to can find it.</small></span></label>
+        </div>
+
+        <details class="more inner">
+          <summary>More settings (time limit, grading, levels)</summary>
+          <label class="field">Time limit (minutes, optional)
+            <input type="number" id="f-time" min="1" max="600" placeholder="No limit" />
+          </label>
         <div class="grid-2" style="margin-top:.9rem">
           <label class="field">Who can take it?
             <select id="f-identity">
@@ -103,17 +115,11 @@
             <span>Grade answers automatically when a student submits
               <small>Turn this off to just collect answers (like a survey) and grade later, or by hand, from the results page.</small></span>
           </label>
-          <label class="check"><input type="checkbox" id="f-published" />
-            <span>Open for students (anyone with the link can take it)
-              <small>Leave off while you are still writing.</small></span>
-          </label>
-          <label class="check"><input type="checkbox" id="f-listed" />
-            <span>Also list it on the public quizzes page
-              <small>Otherwise only people you send the link to can find it.</small></span>
-          </label>
         </div>
+        </details>
       </div>
 
+      <h3 class="step"><i>3</i> Write the questions</h3>
       <div id="q-list"></div>
 
       <div class="panel">
@@ -126,9 +132,9 @@
         </div>
       </div>
 
-      <div class="btn-row" style="justify-content:flex-end">
+      <div class="btn-row savebar">
         <button class="btn" id="cancel-btn" type="button">Cancel</button>
-        <button class="btn btn-primary" id="save-btn" type="button">Save quiz</button>
+        <button class="btn btn-primary" id="save-btn" type="button">Save test</button>
       </div>
       <p class="note" style="text-align:right;margin-top:.5rem">Changing a correct answer does not re-grade attempts that were already submitted.</p>
     </section>
@@ -177,12 +183,12 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     $("list-empty").hidden = quizzes.length > 0;
     $("quiz-rows").innerHTML = quizzes.map((q) => `
       <tr>
-        <td><strong>${esc(q.title)}</strong><div class="muted" style="font-size:.75rem">Code: ${esc(q.code)}</div></td>
-        <td>${statusBadge(q)}${q.auto_grade ? "" : ' <span class="badge amber">Manual grading</span>'}</td>
-        <td>${q.question_count}</td>
-        <td>${q.attempt_count}${q.pending_count ? ` <span class="badge amber">${q.pending_count} to grade</span>` : ""}</td>
-        <td style="text-align:right;white-space:nowrap">
-          <a class="btn btn-sm" href="/admin/quiz-results?id=${q.id}">Results</a>
+        <td data-label="Test"><strong>${esc(q.title)}</strong><div class="muted" style="font-size:.75rem">Code: ${esc(q.code)}</div></td>
+        <td data-label="Status">${statusBadge(q)}${q.auto_grade ? "" : ' <span class="badge amber">Manual grading</span>'}</td>
+        <td data-label="Questions">${q.question_count}</td>
+        <td data-label="Answers">${q.attempt_count}${q.pending_count ? ` <span class="badge amber">${q.pending_count} to grade</span>` : ""}</td>
+        <td class="row-actions">
+          <a class="btn btn-sm btn-primary" href="/admin/quiz-results?id=${q.id}">Results</a>
           <button class="btn btn-sm" data-act="edit" data-id="${q.id}" type="button">Edit</button>
           <button class="btn btn-sm" data-act="copy" data-code="${esc(q.code)}" type="button">Copy link</button>
           <button class="btn btn-sm btn-danger" data-act="delete" data-id="${q.id}" type="button">Delete</button>
@@ -215,7 +221,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
       b.disabled = true;
       try {
         await api("/api/admin/quizzes?id=" + q.id, { method: "DELETE" });
-        flash("Quiz deleted.", "ok");
+        flash("Test deleted.", "ok");
         await loadList();
       } catch (e) { flash(e.message); b.disabled = false; }
     }
@@ -276,7 +282,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
   }
 
   function fillForm(e) {
-    $("edit-title").textContent = e.id ? "Edit quiz" : "New quiz";
+    $("edit-title").textContent = e.id ? "Edit test" : "New test";
     $("f-title").value = e.title;
     $("f-desc").value = e.description;
     $("f-time").value = e.time_limit_minutes ?? "";
@@ -419,6 +425,8 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
           </label>
         </div>
         ${body}
+        <details class="more inner" ${q.passage || q.explanation ? "open" : ""}>
+          <summary>Extras: reading text, explanation, skill</summary>
         <label class="field" style="margin-top:.9rem">Skill (placement tests)
           <select class="inp" data-f="skill" data-qi="${i}">${[["", "None"], ["grammar_vocab", "Grammar & vocabulary"], ["critical", "Critical thinking"], ["inference", "Inference & reference"]].map(([v, t]) => `<option value="${v}" ${(q.skill || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select>
         </label>
@@ -428,6 +436,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
         <label class="field" style="margin-top:.9rem">Explanation shown after submitting (optional)
           <input type="text" class="inp" data-f="explanation" data-qi="${i}" maxlength="2000" value="${esc(q.explanation)}" placeholder="Why is this the right answer?" />
         </label>
+        </details>
       </div>`;
   }
 
@@ -543,7 +552,7 @@ import { initAdmin, escapeHtml as esc } from "/admin/quiz-admin.js";
     } finally {
       saving = false;
       btn.disabled = false;
-      btn.textContent = "Save quiz";
+      btn.textContent = "Save test";
     }
   };
 

@@ -75,11 +75,12 @@ export function historyToContents(messages) {
   return contents;
 }
 
-async function requestOnce(contents) {
+async function requestOnce(contents, signal) {
   const resp = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents }),
+    signal,
   });
   const data = await resp.json();
   if (!resp.ok) {
@@ -96,7 +97,7 @@ async function requestOnce(contents) {
  * during this call. It is stored with the assistant message and replayed
  * verbatim on later turns, including all thought signatures.
  */
-export async function sendMessage(contents, { onToolCall } = {}) {
+export async function sendMessage(contents, { onToolCall, signal } = {}) {
   const working = contents.map((content) => ({
     ...content,
     parts: content.parts?.map(clonePart),
@@ -106,7 +107,7 @@ export async function sendMessage(contents, { onToolCall } = {}) {
   let finalText = '';
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const data = await requestOnce(working);
+    const data = await requestOnce(working, signal);
     const parts = Array.isArray(data.content?.parts) ? data.content.parts : [];
     const calls = parts
       .filter((part) => part?.functionCall)
@@ -146,7 +147,10 @@ export async function sendMessage(contents, { onToolCall } = {}) {
     const responseParts = calls.map((call) => {
       const functionResponse = {
         name: call.name,
-        response: { status: 'rendered' },
+        response:
+          call.args?.type === 'quiz'
+            ? { status: 'rendered', note: 'The whole quiz is on screen. Do not render any more components; reply with one short sentence.' }
+            : { status: 'rendered' },
       };
       if (call.id) functionResponse.id = call.id;
       return { functionResponse };
