@@ -18,6 +18,7 @@ Mr. Amr Mohamed/
 ├── postcss.config.js
 ├── PROJECT_STRUCTURE.md
 ├── README.md
+├── readme.patch
 ├── tailwind.config.js
 ├── vercel.json
 ├── app/ [12.44 KB, 285 LOC]
@@ -241,7 +242,7 @@ Mr. Amr Mohamed/
 | `docs` | 947 |
 | `supabase` | 922 |
 | `components` | 719 |
-| `(root)` | 395 |
+| `(root)` | 547 |
 | `app` | 285 |
 | `data` | 136 |
 | `lib` | 35 |
@@ -269,14 +270,15 @@ Mr. Amr Mohamed/
 | .jsx | 21 | 799 | 38.87 KB |
 | .html | 10 | 3886 | 163.07 KB |
 | .sql | 9 | 507 | 64.76 KB |
-| .md | 6 | 642 | 26.34 KB |
+| .md | 6 | 707 | 28.98 KB |
 | .json | 5 | 105 | 68.4 KB |
 | .css | 4 | 1742 | 59.5 KB |
 | .txt | 2 | 21 | 850 B |
 | .mjs | 2 | 466 | 24.17 KB |
 | .xml | 1 | 14 | 429 B |
+| .patch | 1 | 87 | 4.67 KB |
 | .toml | 1 | 415 | 15.62 KB |
-| **Total** | **127** | **14816** | **731.06 KB** |
+| **Total** | **128** | **14968** | **738.36 KB** |
 
 ### Binary / Media Files (Physical Size)
 
@@ -288,5 +290,5 @@ Mr. Amr Mohamed/
 | .ico | 1 | 36.92 KB |
 | **Total** | **10** | **1.16 MB** |
 
-**Grand Total Files:** 137  
+**Grand Total Files:** 138  
 **Total Repository Size:** 1.88 MB
